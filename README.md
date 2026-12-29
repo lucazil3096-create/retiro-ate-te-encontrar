@@ -37,7 +37,7 @@ Faça uma inscrição de verdade com Pix, veja se ela aparece como paga em `/adm
 
 ## Música tema
 
-Em `public/inscricao.js`, cole o link do YouTube em `YOUTUBE`. Ou coloque o arquivo em `public/musica.mp3` (até 25 MB), só se vocês tiverem direito de publicar a música. Sem nenhum dos dois, o tocador não aparece. No celular o som só começa depois de um toque.
+Em `public/inscricao.js`, cole o link do YouTube em `YOUTUBE`. Ou coloque o arquivo em `public/musica.mp3` (até 25 MB), só se vocês tiverem direito de publicar a música. Sem nenhum dos dois, o tocador não aparece. Com música, o site abre com uma tela de entrada: o toque em **Entrar** libera o som, porque o celular bloqueia som sem toque.
 
 ## Testar no computador
 

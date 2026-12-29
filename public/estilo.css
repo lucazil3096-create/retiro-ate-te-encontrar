@@ -37,3 +37,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:500 15px/1.5 Montserrat,san
 .toca progress{display:block;width:100%;height:5px;margin-top:8px;appearance:none;border:0;border-radius:3px;background:#5a4d45;overflow:hidden}
 .toca progress::-webkit-progress-bar{background:#5a4d45}.toca progress::-webkit-progress-value{background:#f0a066}.toca progress::-moz-progress-bar{background:#f0a066}
 #video{grid-column:1/-1}#video:empty{display:none}#video iframe{display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0;border-radius:8px}
+#capa{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#1a1b1c;overflow:auto}
+#capa[open]{display:flex;flex-direction:column}
+#capa img{display:block;width:100%;height:0;flex:1 1 auto;min-height:260px;object-fit:cover;object-position:50% 45%;background:var(--bg)}
+#capa div{flex:none;width:100%;max-width:480px;margin:0 auto;padding:4px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:center}
+#capa .bt{min-height:60px;font-size:20px}
+.mudo{min-height:44px;margin-top:8px;padding:8px 16px;background:none;border:0;color:#fff;font:500 16px/1.3 Montserrat,sans-serif;text-decoration:underline;cursor:pointer}
+@media(min-width:900px){#capa img{object-fit:contain}}

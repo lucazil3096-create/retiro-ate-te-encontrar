@@ -37,6 +37,8 @@ const MUSICA = 'Música tema do retiro';
 (async () => {
   $('mnome').textContent = MUSICA;
   const icone = toca => { $('ic').setAttribute('d', toca ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'); $('som').setAttribute('aria-label', toca ? 'Pausar a música tema' : 'Tocar a música tema'); };
+  // O celular só libera som depois de um toque. A tela de abertura pede esse toque.
+  const abre = toca => { const c = $('capa'); $('entrar').onclick = () => { c.close(); toca(); }; $('mudo').onclick = () => c.close(); c.onclose = () => scrollTo(0, 0); c.showModal(); };
   const yt = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/.exec(YOUTUBE);
   if (yt) {
     $('barra').hidden = true; $('toca').hidden = false;
@@ -45,14 +47,13 @@ const MUSICA = 'Música tema do retiro';
       const f = document.createElement('iframe'); f.title = MUSICA; f.allow = 'autoplay; encrypted-media'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
       f.src = 'https://www.youtube-nocookie.com/embed/' + yt[1] + '?autoplay=1&playsinline=1&rel=0'; $('video').append(f); icone(true);
     };
+    abre(() => { if (!$('video').firstChild) $('som').click(); });
     return;
   }
   try { const r = await fetch('musica.mp3', { method: 'HEAD' }); if (!r.ok || !(r.headers.get('content-type') || '').startsWith('audio')) return; } catch { return; }
   const a = new Audio('musica.mp3'); a.loop = true; $('toca').hidden = false;
   a.onplay = () => icone(true); a.onpause = () => icone(false); a.ontimeupdate = () => { if (a.duration) $('barra').value = a.currentTime / a.duration; };
-  // O celular só libera som depois de um toque: tenta ao abrir e, se for bloqueado, começa no primeiro toque.
-  const primeiro = e => { solta(); if (!e.target.closest('#som')) a.play().catch(() => {}); }, solta = () => removeEventListener('click', primeiro);
-  addEventListener('click', primeiro);
-  $('som').onclick = () => { solta(); if (a.paused) a.play().catch(() => { $('mnome').textContent = 'Não foi possível tocar'; }); else a.pause(); };
-  a.play().then(solta).catch(() => {});
+  const toca = () => a.play().catch(() => { $('mnome').textContent = 'Toque de novo para ouvir'; });
+  $('som').onclick = () => { if (a.paused) toca(); else a.pause(); };
+  abre(toca);
 })();
