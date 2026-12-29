@@ -3,10 +3,10 @@ const C = [['nome', 'Nome'], ['nasc', 'Nascimento'], ['fone', 'WhatsApp'], ['res
 const nz = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const idade = n => 2027 - n.slice(0, 4) - (n.slice(5, 7) + n.slice(8) > '0206' ? 1 : 0), br = n => n.split('-').reverse().join('/');
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-let rows = [], site = {}, criada = true, preco = 0, edit = null, conf = false;
+let rows = [], site = {}, preco = 0, edit = null, conf = false;
 const api = async (rota, method = 'GET', b) => {
   let r; try { r = await fetch('/api/admin/' + rota, { method, headers: b ? { 'content-type': 'application/json' } : {}, body: b && JSON.stringify(b) }); } catch { throw Error('Sem conexão. Confira a internet.'); }
-  const d = await r.json().catch(() => ({})); if (r.status === 401 && rota !== 'entrar' && rota !== 'primeiro') fora(); if (!r.ok) throw Error(d.erro || 'Algo deu errado.'); return d;
+  const d = await r.json().catch(() => ({})); if (r.status === 401 && rota !== 'entrar') fora(); if (!r.ok) throw Error(d.erro || 'Algo deu errado.'); return d;
 };
 const fora = () => { rows = []; $('lista').replaceChildren(); $('app').hidden = true; $('ed').hidden = true; $('login').hidden = false; };
 const carregaSite = async () => {
@@ -50,12 +50,8 @@ $('ed').onsubmit = async e => { e.preventDefault(); const o = Object.fromEntries
 $('del').onclick = async () => { if (!conf) { conf = true; $('del').textContent = edit.status === 'Pago' ? 'Já pagou. Toque de novo para excluir' : 'Toque de novo para excluir'; return; } try { await api('inscritos/' + edit.id, 'DELETE'); $('ed').hidden = true; await carrega(); av('Inscrição excluída.'); } catch (x) { av(x.message); } };
 $('conf').onclick = async () => { $('conf').disabled = true; av('Conferindo no Mercado Pago...'); try { const v = Math.ceil(conta().pe / 10); for (let i = 0; i < v; i++) await api('conferir', 'POST'); await carrega(); av(v ? 'Pagamentos conferidos.' : 'Nenhum pagamento pendente.'); } catch (x) { av(x.message); } $('conf').disabled = false; };
 $('busca').oninput = pinta; $('filtro').onchange = pinta;
-const telaLogin = async () => {
-  try { criada = (await api('estado')).criada; } catch (x) { $('lerro').textContent = x.message; }
-  $('lexp').hidden = $('lcod').hidden = criada; $('lsen').textContent = criada ? 'Senha da equipe' : 'Crie a senha, com 10 caracteres ou mais'; $('lbt').textContent = criada ? 'Entrar' : 'Criar senha e entrar'; $('senha').autocomplete = criada ? 'current-password' : 'new-password';
-};
-$('login').onsubmit = async e => { e.preventDefault(); $('lerro').textContent = ''; $('lbt').disabled = true; try { await api(criada ? 'entrar' : 'primeiro', 'POST', { senha: $('senha').value, codigo: $('codigo').value }); const nova = !criada; criada = true; $('senha').value = ''; await carrega(); await carregaSite(); aba(nova ? 2 : 1); } catch (x) { $('lerro').textContent = x.message; } $('lbt').disabled = false; };
-$('sair').onclick = async () => { try { await api('sair', 'POST'); fora(); telaLogin(); } catch (x) { av(x.message); } };
+$('login').onsubmit = async e => { e.preventDefault(); $('lerro').textContent = ''; $('lbt').disabled = true; try { await api('entrar', 'POST', { senha: $('senha').value.trim() }); $('senha').value = ''; await carrega(); await carregaSite(); aba(site.mp ? 1 : 2); } catch (x) { $('lerro').textContent = x.message; } $('lbt').disabled = false; };
+$('sair').onclick = async () => { try { await api('sair', 'POST'); fora(); } catch (x) { av(x.message); } };
 const cel = s => { s = String(s ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
 $('csv').onclick = () => { const u = URL.createObjectURL(new Blob(['\ufeff' + [[...C.map(c => c[1]), 'Forma de pagamento'], ...rows.map(r => [...C.map(([k]) => k === 'nasc' ? br(r.nasc) : k === 'aut' ? (r.aut ? 'sim' : 'não') : r[k]), r.forma])].map(l => l.map(cel).join(';')).join('\r\n')], { type: 'text/csv' })), a = el('a'); a.href = u; a.download = 'inscritos-retiro.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
 const lim = s => String(s ?? '').normalize('NFC').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/[^\n\x20-\x7e\xa0-\xff]/g, '');
@@ -77,4 +73,4 @@ $('pdf').onclick = async () => {
   const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i).setFont('helvetica', 'normal').setFontSize(9).setTextColor(90, 77, 69); doc.text('Contém dados pessoais e de saúde. Uso só da equipe do retiro.', 12, 203); doc.text('Página ' + i + ' de ' + n, 285, 203, { align: 'right' }); }
   doc.save('inscricoes-retiro.pdf'); av('PDF gerado com ' + rows.length + (rows.length > 1 ? ' inscrições.' : ' inscrição.'));
 };
-(async () => { try { await carrega(); await carregaSite(); av(''); } catch (x) { fora(); if (x.message !== 'Entre com a senha.') $('lerro').textContent = x.message; telaLogin(); } })();
+(async () => { try { await carrega(); await carregaSite(); av(''); } catch (x) { fora(); if (x.message !== 'Entre com a senha.') $('lerro').textContent = x.message;} })();

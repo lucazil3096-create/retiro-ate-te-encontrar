@@ -1,8 +1,8 @@
 const enc = new TextEncoder();
 const json = (d, status = 200, h = {}) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h } });
 class Erro extends Error { constructor(m, s = 400) { super(m); this.s = s; } }
-// Código de primeiro acesso (guardado embaralhado). Só vale enquanto não existe senha.
-const CODIGO = '3c09ef3a0a336e6d71d81f10025ba008959fc81601ba33c535c49e47a010593f';
+// Senha inicial do painel, embaralhada: não dá para ler a senha a partir daqui. Vale até ser trocada no painel.
+const INICIAL = { sal: 'f2d40981d6efe4d2f1955f5a7d56c61b73d0bdfe5908c79ea1cbf9f498e5fb09', hash: '4a1fdd915ae6a9d841b1cb3b6059450784b8a6686e374966cb11f00a1e5994b6' };
 // O que o painel pode mudar, com o valor inicial.
 const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Até Te Encontrar', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0', abertas: true };
 const preco = env => env.cfg.preco;
@@ -136,7 +136,7 @@ async function criaSenha(env, senha) {
 async function confereSenha(env, senha) {
   const s = String(senha || '').slice(0, 200), r = env.ADMIN_SENHA || '';
   if (r.length >= 10 && igual(await hmac('x', s), await hmac('x', r))) return true;
-  return !!env.seg.senha && igual(await embaralha(s, env.seg.senha.sal), env.seg.senha.hash);
+  const g = env.seg.senha || INICIAL; return igual(await embaralha(s, g.sal), g.hash);
 }
 const cookie = (v, seg) => `sessao=${v}; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${seg}`;
 async function logado(env, req) {
@@ -148,17 +148,10 @@ async function admin(req, env, url, rota) {
   const met = req.method;
   if (met !== 'GET' && req.headers.get('origin') !== url.origin) throw new Erro('Origem inválida.', 403);
   const sessao = async () => { const fim = Date.now() + 432e5; return json({ ok: true }, 200, { 'set-cookie': cookie(fim + '.' + await hmac(env.seg.senha.sessao, 'sessao.' + fim), 43200) }); };
-  if (rota === 'estado' && met === 'GET') return json({ criada: !!env.seg.senha });
-  if (rota === 'primeiro' && met === 'POST') {
-    const b = await corpo(req); await limita(env, req, 'login', 8, 15);
-    if (env.seg.senha) throw new Erro('A senha já foi criada. Entre com ela.', 409);
-    if (!igual(hex(await crypto.subtle.digest('SHA-256', enc.encode(txt(b.codigo, 60).toUpperCase()))), CODIGO)) throw new Erro('Código de primeiro acesso errado.', 401);
-    await criaSenha(env, b.senha); return sessao();
-  }
   if (rota === 'entrar' && met === 'POST') {
     const b = await corpo(req); await limita(env, req, 'login', 8, 15);
     if (!await confereSenha(env, b.senha)) throw new Erro('Senha errada.', 401);
-    if (!env.seg.senha) await criaSenha(env, b.senha);
+    if (!env.seg.senha) await grava(env, 'senha', env.seg.senha = { ...INICIAL, sessao: alea() });
     return sessao();
   }
   if (rota === 'sair' && met === 'POST') return json({ ok: true }, 200, { 'set-cookie': cookie('', 0) });

@@ -11,7 +11,7 @@ Inscrição com pagamento pelo Mercado Pago (Pix e cartão parcelado), confirma�
 1. Em vercel.com/new, entre com o GitHub e importe `retiro-ate-te-encontrar`. Não mude nenhuma configuração e toque em **Deploy**.
 2. **Banco:** no projeto, abra **Storage**, crie um banco **Turso** e conecte ao projeto. As variáveis `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` entram sozinhas.
 3. Em **Deployments**, abra o último e toque em **Redeploy**.
-4. Abra `/admin` no site, digite o código de primeiro acesso e crie a senha do painel.
+4. Abra `/admin` no site e entre com a senha inicial, entregue à parte. Dá para trocar em **Site e pagamento**.
 5. No painel, em **Site e pagamento**, cole o Access Token do Mercado Pago.
 6. Use sempre o endereço principal do projeto (`nome.vercel.app`), não os de prévia, que são fechados.
 

@@ -32,10 +32,8 @@ const F = { nome: 'Jovem de Teste', nasc: '2010-02-07', fone: '(21) 99999-5555',
 let falhou;
 try {
   assert.equal((await c('admin/inscritos')).s, 401); assert.equal((await c('admin/ajustes')).s, 401); assert.equal((await c('admin/ajustes', 'POST', {})).s, 401);
-  assert.equal((await c('admin/estado')).d.criada, false); assert.equal((await c('admin/primeiro', 'POST', { codigo: 'errado', senha: 'senha-de-teste-123' })).s, 401);
-  if (process.env.CODIGO) { assert.equal((await c('admin/primeiro', 'POST', { codigo: process.env.CODIGO, senha: 'curta' })).s, 400); assert.equal((await c('admin/primeiro', 'POST', { codigo: process.env.CODIGO.toLowerCase(), senha: 'recuperacao-123' })).s, 200); }
+  if (process.env.SENHA_INICIAL) { assert.equal((await c('admin/entrar', 'POST', { senha: process.env.SENHA_INICIAL + 'x' })).s, 401); assert.equal((await c('admin/entrar', 'POST', { senha: process.env.SENHA_INICIAL })).s, 200); }
   ck = (await c('admin/entrar', 'POST', { senha: 'recuperacao-123' })).h.get('set-cookie').split(';')[0];
-  assert.equal((await c('admin/primeiro', 'POST', { codigo: process.env.CODIGO || 'x', senha: 'outra-senha-123' })).s, 409);
   assert.equal((await c('admin/mercadopago', 'POST', { token: 'token-errado-que-nao-existe' })).s, 400);
   assert.equal((await c('admin/mercadopago', 'POST', { token: 'TESTE_'.padEnd(30, 'x') })).d.conta, 'IGREJA');
   const aj = (await c('admin/ajustes')).d; assert.equal(aj.mp, 'IGREJA'); assert.ok(!JSON.stringify(aj).includes('TESTE_')); assert.ok(!('mp' in (await c('site')).d));
