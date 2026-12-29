@@ -30,15 +30,32 @@ $('f').addEventListener('submit', async e => {
   } catch { livre(true); mostra('Não foi possível enviar. Confira a internet e tente de novo.'); }
 });
 
+// ---------- Abertura animada ----------
+let aoEntrar = () => {};
+{
+  const c = $('capa'), p = $('palco');
+  $('po').append(...Array.from({ length: 12 }, (_, i) => { const e = document.createElement('i'), t = 3 + i % 4; e.style.cssText = `left:${(i * 37 + 9) % 100}%;width:${t}px;height:${t}px;animation-delay:${3 + i * .75}s`; return e; }));
+  const entra = () => { c.close(); aoEntrar(); };
+  $('entrar').onclick = entra;
+  // Tocar na arte ou arrastar para cima também abre. Os dois contam como toque para liberar o som.
+  let y0 = null; const ceu = c.querySelector('.ceu');
+  ceu.onpointerdown = e => { y0 = e.clientY; };
+  ceu.onpointerup = e => { if (y0 !== null && e.clientY - y0 < 12) entra(); y0 = null; };
+  $('mudo').onclick = () => c.close();
+  c.onclose = () => scrollTo(0, 0);
+  c.showModal();
+  // Começa quando todas as camadas carregaram, ou em 3 segundos.
+  Promise.race([Promise.all([...p.querySelectorAll('img')].map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 3000))]).then(() => { p.classList.add('vai'); c.classList.add('capa-pronta'); });
+}
 // ---------- Música tema ----------
 // Cole o link do YouTube aqui, ou deixe vazio e coloque o arquivo em public/musica.mp3.
-const YOUTUBE = '';
+const YOUTUBE = 'https://www.youtube.com/watch?v=gNa42PJJ-m0';
 const MUSICA = 'Música tema do retiro';
 (async () => {
   $('mnome').textContent = MUSICA;
   const icone = toca => { $('ic').setAttribute('d', toca ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'); $('som').setAttribute('aria-label', toca ? 'Pausar a música tema' : 'Tocar a música tema'); };
-  // O celular só libera som depois de um toque. A tela de abertura pede esse toque.
-  const abre = toca => { const c = $('capa'); $('entrar').onclick = () => { c.close(); toca(); }; $('mudo').onclick = () => c.close(); c.onclose = () => scrollTo(0, 0); c.showModal(); };
+  // O celular só libera som depois de um toque, então a música começa no botão da abertura.
+  const abre = toca => { aoEntrar = toca; $('mudo').hidden = false; };
   const yt = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/.exec(YOUTUBE);
   if (yt) {
     $('barra').hidden = true; $('toca').hidden = false;
