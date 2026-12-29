@@ -39,9 +39,9 @@ Faça uma inscrição de verdade com Pix, veja se ela aparece como paga em `/adm
 
 ## Música tema
 
-O site toca `public/musica.mp3` quando a pessoa toca em **Se inscrever** (o celular bloqueia som sem toque). O nome que aparece fica em `NOME_MP3`, em `public/inscricao.js`. Hoje o arquivo é uma melodia de teste: troque antes de divulgar, só por música que vocês possam publicar.
+A música toca pelo YouTube quando a pessoa toca em **Se inscrever** (o celular bloqueia som sem toque). O link e o nome ficam em `YOUTUBE` e `MUSICA`, em `public/inscricao.js`.
 
-Para testar: `/?youtube` toca pelo YouTube e `/?teste` deixa escolher um arquivo do aparelho, sem enviar.
+Para testar: `/?mp3` toca `public/musica.mp3`, uma melodia provisória, e `/?teste` deixa escolher um arquivo do aparelho, sem enviar.
 
 ## Testar no computador
 
