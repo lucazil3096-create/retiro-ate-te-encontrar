@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Inscrição | Até Te Encontrar</title><meta name="description" content="Retiro de Jovens Até Te Encontrar, 6 a 9 de fevereiro de 2027. Faça sua inscrição."><link rel="stylesheet" href="estilo.css"></head><body>
+<div class="tudo">
+<div class="arte"><img src="arte.jpg" width="1199" height="1312" alt="Cartaz do Retiro de Jovens Até Te Encontrar, Ministério Aos Pés da Cruz"></div>
+<main>
+<section id="p1">
+<h1>Faça sua inscrição</h1>
+<dl>
+<div><dt>Quando</dt><dd>6 a 9 de fevereiro de 2027, de sábado a terça de carnaval</dd></div>
+<div><dt>Onde</dt><dd>Escola Municipal Professora Elizabeth Teixeira Fernandes</dd></div>
+<div><dt>Valor</dt><dd class="preco">R$ 150 por pessoa</dd></div>
+</dl>
+<form id="f" novalidate>
+<h2>Quem vai</h2>
+<label class="c" for="nome">Nome completo<input id="nome" autocomplete="name" maxlength="120" required></label>
+<label class="c" for="nasc">Data de nascimento<input id="nasc" type="date" min="1920-01-01" max="2026-12-31" required></label>
+<label class="c" for="fone">WhatsApp com DDD<input id="fone" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" required></label>
+<div id="menor" hidden>
+<h2>Responsável</h2>
+<small>Quem tem menos de 18 anos precisa da autorização do pai, da mãe ou do responsável legal, que deve preencher esta parte.</small>
+<label class="c" for="rnome">Nome do responsável<input id="rnome" maxlength="120"></label>
+<label class="c" for="rfone">WhatsApp do responsável<input id="rfone" type="tel" inputmode="tel" maxlength="25"></label>
+<label class="op" for="raut"><input id="raut" type="checkbox"><span>Sou o responsável legal e autorizo a participação no retiro de 6 a 9 de fevereiro de 2027.</span></label>
+</div>
+<h2>Saúde e emergência</h2>
+<label class="c" for="enome">Contato de emergência<input id="enome" maxlength="120" required></label>
+<label class="c" for="efone">Telefone do contato<input id="efone" type="tel" inputmode="tel" maxlength="25" required></label>
+<label class="c" for="saude">Alergias, remédios ou cuidados de saúde<small>Se não tiver nenhum, escreva "nenhum".</small><textarea id="saude" maxlength="500" required></textarea></label>
+<h2>Pagamento</h2>
+<small>Você vai para o Mercado Pago e escolhe Pix ou cartão parcelado. No cartão, os juros das parcelas aparecem lá antes de você confirmar.</small>
+<label class="op topo" for="lgpd"><input id="lgpd" type="checkbox"><span>Concordo que a equipe do retiro use estes dados, inclusive os de saúde, só para organizar o retiro e cuidar de quem participa.</span></label>
+<p class="erro" id="erro" role="alert" hidden></p>
+<button class="bt zap" id="ir">Continuar para o pagamento</button>
+</form>
+</section>
+</main></div>
+<script src="inscricao.js"></script></body></html>

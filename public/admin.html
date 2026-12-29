@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Painel do retiro</title><link rel="stylesheet" href="admin.css"></head><body><div class="w">
+<form id="login" hidden><h1>Painel do retiro</h1><label for="senha">Senha da equipe<input id="senha" type="password" autocomplete="current-password" required></label><button class="f">Entrar</button><p id="lerro" role="alert"></p></form>
+<div id="app" hidden>
+<div class="topo"><div><h1>Painel do retiro</h1><p>Até Te Encontrar, 6 a 9 de fevereiro de 2027.</p></div><button id="sair">Sair</button></div>
+<div class="n"><div><b id="n1">0</b>inscritos</div><div><b id="n2">0</b>já pagaram</div><div class="o"><b id="n3">0</b>falta pagar</div><div><b id="n4">0</b>menores de 18</div></div>
+<div class="linha"><button class="f" id="pdf">Gerar PDF</button><button id="csv">Baixar planilha</button><button id="conf">Conferir pagamentos</button><button id="mao">Adicionar à mão</button></div>
+<p id="av" role="status">Carregando a lista...</p>
+<form class="cx" id="ed" hidden><h2 id="edt"></h2><div id="campos"></div><div class="linha"><button class="f">Salvar</button><button type="button" id="canc">Cancelar</button><button type="button" class="del" id="del">Excluir</button></div></form>
+<div class="linha"><input id="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar por nome ou telefone"><select id="filtro" aria-label="Filtrar"><option value="">Todos</option><option value="falta">Falta pagar</option><option value="pago">Já pagaram</option><option value="menor">Menores de 18</option></select></div>
+<div id="lista"></div></div></div>
+<script src="lib/jspdf.umd.min.js"></script><script src="lib/jspdf.plugin.autotable.min.js"></script><script src="admin.js"></script></body></html>
