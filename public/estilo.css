@@ -203,3 +203,54 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus{background:whi
 @keyframes fechar-capa{to{opacity:0;transform:scale(1.035)}}
 .retiro #capa .seta-cta{width:10px;height:10px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);flex:none;margin-right:4px}
 @media(prefers-reduced-motion:no-preference){html:has(.retiro){scroll-behavior:smooth}}
+
+/* A paisagem continua até as bordas, com a arte original em primeiro plano. */
+.retiro #capa .ceu,.retiro .arte{
+  isolation:isolate;overflow:hidden;padding:0;background:#ede4dc
+}
+.retiro .arte{position:relative}
+.retiro #capa .ceu::before,.retiro .arte::before{
+  content:"";position:absolute;inset:-8%;z-index:-1;
+  background:url(abertura/fundo.webp) center/100% 100% no-repeat;
+  filter:blur(30px)
+}
+.retiro #capa .ceu::after,.retiro .arte::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(transparent 84%,#101114 100%)
+}
+.retiro #capa .palco,.retiro .arte img{
+  border-radius:0;box-shadow:none;
+  mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent);
+}
+.retiro #capa .palco{width:min(104cqw,91cqh);bottom:50%;background:transparent}
+.retiro #capa .acao{background:#101114}
+.retiro #capa .intro-line{height:1px}
+.retiro .arte img{width:100%;height:auto;max-height:none;mask-image:linear-gradient(#000 97%,transparent)}
+.retiro .arte::after{background:linear-gradient(transparent 96%,#101114)}
+@media(min-aspect-ratio:3/4){
+  .retiro #capa .palco{bottom:50%;width:min(104cqw,91cqh)}
+}
+@container (aspect-ratio > 9/10){
+  .retiro #capa .palco{bottom:50%;mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+}
+@media(min-width:900px){
+  .retiro .arte{position:sticky;top:0;border:0;height:100dvh}
+  .retiro .arte img{width:min(100%,91vh);mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent),linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
+  .retiro .arte::after{background:linear-gradient(90deg,transparent 94%,#101114)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .retiro .vai{animation:paisagem 3.4s cubic-bezier(.2,.7,.25,1) both}
+}
+@keyframes paisagem{from{transform:scale(1.045);filter:brightness(.93)}to{transform:none;filter:none}}
+@container (aspect-ratio <= 9/10){
+ .retiro #capa .palco{bottom:0;translate:-50% 0;width:min(106cqw,91cqh);mask-image:linear-gradient(transparent,#000 6%)}
+}
+.retiro #capa .ceu::after{background:linear-gradient(transparent 99%,#101114)}
+.retiro #capa .ceu::before{inset:0;background-size:100% 100%;filter:blur(28px);transform:scale(1.15)}
+.retiro .arte img{mask-image:none}
+@media(min-width:900px){
+ .retiro .arte img{mask-image:linear-gradient(transparent,#000 6%),linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-composite:intersect;align-self:end}
+}
+@media(min-width:900px){
+ .retiro #capa .ceu::before,.retiro .arte::before{background:linear-gradient(#eee7e2 0%,#f4e9df 78%,#534a43 88%,#101114 98%);transform:none;filter:none}
+}
