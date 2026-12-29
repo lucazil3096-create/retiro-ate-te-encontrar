@@ -39,16 +39,13 @@ try {
   ck = (await c('admin/entrar', 'POST', { senha: 'recuperacao-123' })).h.get('set-cookie').split(';')[0];
   assert.equal((await c('admin/mercadopago', 'POST', { token: 'token-errado-que-nao-existe' })).s, 400);
   assert.match((await c('admin/mercadopago', 'POST', { token: 'APP_USR-12345678-abcd-abcd-abcd-1234567890ab' })).d.erro, /Public Key/); assert.match((await c('admin/mercadopago', 'POST', { token: '' })).d.erro, /vazio/);
+  assert.equal((await c('inscricao', 'POST', F)).s, 503); assert.equal((await c('admin/inscritos')).d.inscritos.length, 0);
   assert.equal((await c('admin/mercadopago', 'POST', { token: 'TESTE_'.padEnd(30, 'x') })).d.conta, 'IGREJA');
-  // ---- pagamento conferido pela equipe ----
-  const { crc, chavePix } = await import('../src/pix.js'); assert.equal(crc('123456789'), '29B1'); assert.equal(chavePix('11.222.333/0001-81'), '11222333000181'); assert.equal(chavePix('11.222.333/0001-82'), null); assert.equal(chavePix('12.ABC.345/01DE-35'), '12ABC34501DE35'); assert.equal(chavePix('529.982.247-25'), '52998224725'); assert.equal(chavePix('21999995555'), null);
-  assert.equal((await c('admin/pagamento', 'POST', { pix: '11.222.333/0001-82', nome: 'a', cidade: 'b' })).s, 400); assert.equal((await c('admin/pagamento', 'POST', { cartao: 'javascript:1' })).s, 400);
-  assert.equal((await c('admin/pagamento', 'POST', { modo: 'manual', pix: '11.222.333/0001-81', nome: 'Igreja de Teste à Beça', cidade: 'São Paulo', whats: '(21) 99999-0000', cartao: 'https://pag.exemplo/x' })).d.whats, '5521999990000');
-  const mn = await c('inscricao', 'POST', { ...F, nome: 'João Manual Ção' }); assert.equal(mn.s, 201); assert.equal(mn.d.link, null); assert.equal(prefs.length, 0);
-  const pg = (await c('inscricao/' + mn.d.id)).d; assert.equal(pg.pix.slice(-4), crc(pg.pix.slice(0, -4))); assert.ok(pg.pix.includes('0114112223330001815204000053039865406150.005802BR5922IGREJA DE TESTE A BECA6009SAO PAULO')); assert.match(pg.pix, /62230519JOAOMANUALCAO[0-9A-F]{6}6304/);
-  process.env.PIX_TESTE = pg.pix; await c(`inscricao/${mn.d.id}/avisar`, 'POST'); assert.ok((await c('admin/inscritos')).d.inscritos[0].avisou);
-  await c('admin/inscritos/' + mn.d.id, 'PATCH', { status: 'Pago' }); assert.deepEqual(Object.keys((await c('inscricao/' + mn.d.id)).d).sort(), ['nome', 'status', 'valor']); await c('admin/inscritos/' + mn.d.id, 'DELETE');
-  assert.equal((await c('admin/pagamento', 'POST', { ...(await c('admin/pagamento')).d, modo: 'auto' })).s, 200);
+  // O pagamento eletrônico usa apenas o Checkout Pro; dinheiro não gera cobrança.
+  assert.equal((await c('admin/pagamento', 'POST', { modo: 'manual' })).s, 400);
+  assert.equal((await c('admin/pagamento', 'POST', { modo: 'auto' })).s, 200);
+  const antigaCfg = await import('../src/banco.js');
+  await antigaCfg.DB.prepare("INSERT INTO ajustes VALUES (?,?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor").bind('pag', JSON.stringify({ modo: 'manual', pix: 'antiga-chave', cartao: 'https://antigo.exemplo' })).run();
   assert.equal((await c('site')).d.online, true, 'conectar liga o automático');
   const aj = (await c('admin/ajustes')).d; assert.equal(aj.mp, 'IGREJA'); assert.ok(!JSON.stringify(aj).includes('TESTE_')); assert.ok(!('mp' in (await c('site')).d));
   assert.equal((await c('admin/ajustes', 'POST', { ...aj, youtube: 'javascript:alert(1)' })).s, 400);
@@ -58,10 +55,10 @@ try {
   assert.equal((await c('inscricao', 'POST', { ...F, aut: false })).s, 400);
   assert.equal((await c('inscricao', 'POST', { ...F, nasc: '2010-02-31' })).s, 400);
   const a = await c('inscricao', 'POST', F); assert.equal(a.s, 201); assert.match(a.d.link, /^https:/); const id = a.d.id;
-  assert.equal(prefs[0].items[0].unit_price, 150); assert.equal(prefs[0].external_reference, id); assert.deepEqual(prefs[0].payment_methods.excluded_payment_types, [{ id: 'ticket' }], 'nenhuma forma escondida');
+  assert.equal(prefs[0].items[0].unit_price, 150); assert.equal(prefs[0].external_reference, id); assert.ok(!('purpose' in prefs[0]), 'não exigir conta Mercado Pago'); assert.ok(prefs[0].notification_url.endsWith('/api/mp/aviso')); assert.deepEqual(prefs[0].payment_methods.excluded_payment_types, [{ id: 'ticket' }], 'nenhuma forma escondida');
   assert.equal((await c('inscricao', 'POST', F)).d.id, id, 'repetir a ficha não duplica'); assert.equal(prefs.length, 1);
   const st = async i => (await c('inscricao/' + i)).d.status;
-  paga(1, id, { transaction_amount: 1 }); await aviso(1); assert.equal(await st(id), 'Pendente', 'valor menor não vale');
+  paga(1, id, { transaction_amount: 1 }); await aviso(1); assert.equal(await st(id), 'Pendente', 'valor menor não vale'); paga(4, id, { transaction_amount: 151 }); await aviso(4); assert.equal(await st(id), 'Pendente', 'valor diferente não vale'); delete pags[4];
   assert.equal((await aviso(999)).s, 200); assert.equal(await st(id), 'Pendente', 'aviso falso não vale');
   delete pags[1]; paga(2, id); await aviso(2); assert.equal(await st(id), 'Pago');
   assert.equal((await c('inscricao', 'POST', F)).s, 409); assert.equal((await c(`inscricao/${id}/escolher`, 'POST', { escolha: 'online' })).s, 409);

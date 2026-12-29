@@ -5,7 +5,7 @@ $('nasc').addEventListener('input', ajusta); ajusta();
 $('f').addEventListener('input', e => e.target.classList.remove('ruim'));
 const mostra = t => { $('erro').textContent = t; $('erro').hidden = false; };
 const falha = (id, t) => { mostra(t); const e = $(id); if (e.type !== 'checkbox' && e.type !== 'radio') e.classList.add('ruim'); e.focus(); e.scrollIntoView({ block: 'center' }); };
-const livre = s => { $('ir').disabled = !s; $('ir').textContent = s ? 'Continuar' : 'Enviando...'; };
+const livre = s => { $('ir').disabled = !s; $('ir').textContent = s ? 'Continuar inscrição' : 'Enviando...'; };
 addEventListener('pageshow', () => livre(true));
 $('f').addEventListener('submit', async e => {
   e.preventDefault(); ajusta(); $('erro').hidden = true;
@@ -58,13 +58,13 @@ const modo = new URLSearchParams(location.search), NOME_MP3 = 'Música de teste'
   $('mnome').textContent = usaMp3 ? NOME_MP3 : MUSICA;
   const icone = toca => { $('ic').setAttribute('d', toca ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'); $('som').setAttribute('aria-label', toca ? 'Pausar a música tema' : 'Tocar a música tema'); };
   // O celular só libera som depois de um toque, então a música começa no botão da abertura.
-  const abre = toca => { aoEntrar = toca; $('mudo').hidden = false; };
+  const abre = toca => { aoEntrar = toca; $('mudo').hidden = false; if (entrou) toca(); };
   const yt = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/.exec(usaMp3 ? '' : YOUTUBE);
   if (yt) {
     $('barra').hidden = true; $('toca').hidden = false;
     $('som').onclick = () => {
       if ($('video').firstChild) { $('video').replaceChildren(); return icone(false); }
-      const f = document.createElement('iframe'); f.title = MUSICA; f.allow = 'autoplay; encrypted-media'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+      const f = document.createElement('iframe'); f.title = 'Música tema do retiro: ' + MUSICA; f.allow = 'autoplay; encrypted-media'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
       f.src = 'https://www.youtube-nocookie.com/embed/' + yt[1] + '?autoplay=1&playsinline=1&rel=0'; $('video').append(f); icone(true);
     };
     abre(() => { if (!$('video').firstChild) $('som').click(); });

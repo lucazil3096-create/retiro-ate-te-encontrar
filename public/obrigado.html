@@ -4,13 +4,10 @@
 <div class="arte"><img src="arte.jpg" width="1199" height="1312" alt="Cartaz do Retiro de Jovens Até Te Encontrar, Ministério Aos Pés da Cruz"></div>
 <main><h1 id="t">Conferindo o pagamento</h1><p id="x" role="status">Só um instante.</p>
 <div id="manual" hidden>
-<div class="esc" id="esc" role="group" aria-label="Forma de pagamento"><button type="button" data-e="online">Pix ou cartão</button><button type="button" data-e="pix">Pix</button><button type="button" data-e="cartao">Cartão</button><button type="button" data-e="dinheiro">Dinheiro</button></div>
-<div id="bauto" hidden><h2>Pague com Pix ou cartão</h2><p>Você escolhe na página do Mercado Pago. Depois de pagar, a confirmação aparece aqui sozinha.</p><button class="bt zap" id="pagar" type="button">Ir para o pagamento</button><p class="erro" id="eauto" role="alert"></p></div>
-<div id="bdin" hidden><h2>Pague em dinheiro</h2><p>Entregue <strong id="vdin"></strong> para a equipe, antes ou no dia do retiro. Sua inscrição fica <strong>pendente</strong> até o pagamento.</p></div>
-<div id="bpix" hidden><h2>Pague com Pix</h2><p><strong id="valor"></strong><span id="recebe"></span>. Copie o código e cole no app do seu banco, em Pix copia e cola. O valor já vai certo.</p>
-<button class="bt zap" id="copia">Copiar código Pix</button><details><summary>Pagar por QR Code ou ver o código</summary><canvas id="qr" width="400" height="400" role="img" aria-label="QR Code do Pix"></canvas><pre id="codigo"></pre></details></div>
-<div id="bcartao" hidden><h2>Pague com cartão</h2><p id="xcartao">O valor final pode ter o acréscimo das parcelas.</p><a class="bt leve" id="cartao" target="_blank" rel="noopener">Pagar com cartão</a></div>
-<div id="bzap"><h2>Depois de pagar</h2><p id="xzap"></p><a class="bt" id="zap" target="_blank" rel="noopener">Enviar comprovante</a><button class="bt" id="jafoi" type="button">Já paguei</button><p id="av2" role="status"></p></div></div>
+<div class="esc dois" id="esc" role="group" aria-label="Forma de pagamento"><button type="button" data-e="online">Pagar online</button><button type="button" data-e="dinheiro">Dinheiro</button></div>
+<section class="bloco" id="bauto" hidden><h2>Pix ou cartão</h2><p>Escolha como pagar no Mercado Pago. Assim que o pagamento for aprovado, sua inscrição será confirmada automaticamente.</p><button class="bt zap" id="pagar" type="button">Ir para o Mercado Pago</button><p class="erro" id="eauto" role="alert"></p></section>
+<section class="bloco" id="bdin" hidden><h2>Pagamento em dinheiro</h2><p>Entregue <strong id="vdin"></strong> para a equipe antes ou no dia do retiro. Sua inscrição fica <strong>pendente</strong> até o pagamento.</p></section>
+</div>
 <dl><div><dt>Quando</dt><dd data-c="quando">6 a 9 de fevereiro de 2027</dd></div><div><dt>Onde</dt><dd data-c="onde">Escola Municipal Professora Elizabeth Teixeira Fernandes</dd></div></dl>
 </main></div>
-<script src="site.js"></script><script src="lib/qrcode.js"></script><script src="obrigado.js"></script></body></html>
+<script src="site.js"></script><script src="obrigado.js"></script></body></html>

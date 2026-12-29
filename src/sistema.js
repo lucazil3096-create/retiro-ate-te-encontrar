@@ -1,4 +1,3 @@
-import { chavePix, codigoPix, idPix } from './pix.js';
 const enc = new TextEncoder();
 const json = (d, status = 200, h = {}) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h } });
 class Erro extends Error { constructor(m, s = 400) { super(m); this.s = s; } }
@@ -8,7 +7,7 @@ const INICIAL = { sal: '6c8fcaa6a9239c9d5de7721ad1ae2e9253b364741836ffb176ff1370
 const ANTIGAS = ['f2d40981d6efe4d2f1955f5a7d56c61b73d0bdfe5908c79ea1cbf9f498e5fb09', '78e0637c070657405ba4a37287e439951330f0e9a95c71505bccd8b467a409f1'];
 // O que o painel pode mudar, com o valor inicial.
 const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Até Te Encontrar', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0', abertas: true };
-const PAG = { modo: 'manual', pix: '', nome: '', cidade: '', cartao: '', whats: '' };
+const PAG = { modo: 'auto' };
 const preco = env => env.cfg.preco;
 // Como a pessoa vai pagar.
 const ESCOLHAS = { online: 'Pix ou cartão', pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
@@ -39,9 +38,7 @@ async function carregaAjustes(env) {
   if (o.senha && ANTIGAS.includes(o.senha.sal)) delete o.senha;
   // Uma vez só: os links antigos aceitavam só a forma escolhida e pediam login.
   if (!o.links2) { await env.DB.prepare("UPDATE inscritos SET link=NULL, pix=NULL WHERE status='Pendente'").run(); await grava(env, 'links2', true); }
-  env.cfg = { ...PADRAO, ...o.site }; env.pag = { ...PAG, ...o.pag }; env.seg = o; env.MP_ACCESS_TOKEN = o.mp?.token || env.MP_ACCESS_TOKEN;
-  // Com o Mercado Pago conectado e nenhuma chave Pix ou link próprio, só o automático faz sentido.
-  if (env.MP_ACCESS_TOKEN && !env.pag.pix && !env.pag.cartao) env.pag.modo = 'auto';
+  env.cfg = { ...PADRAO, ...o.site }; env.pag = { ...PAG }; env.seg = o; env.MP_ACCESS_TOKEN = o.mp?.token || env.MP_ACCESS_TOKEN;
 }
 const grava = (env, k, v) => env.DB.prepare('INSERT INTO ajustes VALUES (?,?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor').bind(k, JSON.stringify(v)).run();
 function validaSite(b) {
@@ -50,18 +47,6 @@ function validaSite(b) {
   if (!(c.parcelas >= 1 && c.parcelas <= 12)) throw new Erro('As parcelas vão de 1 a 12.');
   if (!c.quando || !c.onde) throw new Erro('Preencha a data e o local.');
   if (c.youtube && !/^https:\/\/((www|m|music)\.)?(youtube\.com|youtu\.be)\//.test(c.youtube)) throw new Erro('Cole um link do YouTube que comece com https.');
-  return c;
-}
-
-function validaPag(b, env) {
-  const c = { modo: b.modo === 'auto' ? 'auto' : 'manual', pix: txt(b.pix, 80), nome: txt(b.nome, 60), cidade: txt(b.cidade, 40), cartao: txt(b.cartao, 400), whats: txt(b.whats, 25).replace(/\D/g, '') };
-  if (c.modo === 'auto' && !env.MP_ACCESS_TOKEN) throw new Erro('Para o automático, conecte antes o Mercado Pago.');
-  if (c.pix) {
-    c.pix = chavePix(c.pix); if (!c.pix) throw new Erro('Confira a chave Pix. Se for celular, comece com +55.');
-    if (!/[a-z]/i.test(c.nome) || !/[a-z]/i.test(c.cidade)) throw new Erro('Preencha o nome e a cidade de quem recebe o Pix.');
-  }
-  if (c.cartao && !(/^https:\/\/[^\s"'<>]+$/.test(c.cartao))) throw new Erro('O link do cartão precisa começar com https://');
-  if (c.whats) { if (c.whats.length === 10 || c.whats.length === 11) c.whats = '55' + c.whats; if (!/^55\d{10,11}$/.test(c.whats)) throw new Erro('Escreva o WhatsApp com DDD.'); }
   return c;
 }
 
@@ -102,6 +87,8 @@ function ficha(b, admin) {
   else { f.resp = ''; f.resp_fone = ''; f.aut = 0; }
   if (!f.emerg || !foneOk(f.emerg_fone)) throw new Erro('Preencha o contato de emergência.');
   if (!f.escolha) throw new Erro('Escolha a forma de pagamento.');
+  // Aceita fichas antigas, mas todos os pagamentos eletrônicos usam o checkout hospedado.
+  if (f.escolha !== 'dinheiro') f.escolha = 'online';
   return f;
 }
 const COLS = ['nome', 'nasc', 'fone', 'resp', 'resp_fone', 'aut', 'emerg', 'emerg_fone', 'saude', 'escolha'];
@@ -143,7 +130,7 @@ async function aplica(env, p) {
   const id = String(p.external_reference || ''), r = await pega(env, id); if (!r) return;
   const pid = String(p.id);
   if (p.status === 'approved') {
-    if (p.currency_id !== 'BRL' || !(+p.transaction_amount >= r.valor)) return console.error('Pagamento com valor diferente', pid);
+    if (p.currency_id !== 'BRL' || Math.round(+p.transaction_amount * 100) !== Math.round(r.valor * 100)) return console.error('Pagamento com valor diferente', pid);
     await env.DB.prepare("UPDATE inscritos SET status='Pago', forma=?, pagamento_id=?, pago_em=? WHERE id=? AND (pagamento_id IS NULL OR status<>'Pago')").bind(nomeForma(p), pid, Date.parse(p.date_approved) || Date.now(), id).run();
   } else if (['refunded', 'charged_back', 'cancelled'].includes(p.status))
     await env.DB.prepare("UPDATE inscritos SET status='Devolvido' WHERE id=? AND pagamento_id=?").bind(id, pid).run();
@@ -194,7 +181,7 @@ async function admin(req, env, url, rota) {
   if (rota === 'ajustes' && met === 'GET') return json({ ...env.cfg, mp: env.seg.mp ? env.seg.mp.conta : env.MP_ACCESS_TOKEN ? 'configurado na Vercel' : null, erro: env.seg.erro || null });
   if (rota === 'ajustes' && met === 'POST') { await grava(env, 'site', validaSite(await corpo(req))); return json({ ok: true }); }
   if (rota === 'pagamento' && met === 'GET') return json(env.pag);
-  if (rota === 'pagamento' && met === 'POST') { const p = validaPag(await corpo(req), env); await grava(env, 'pag', p); return json(p); }
+  if (rota === 'pagamento' && met === 'POST') { if ((await corpo(req)).modo !== 'auto') throw new Erro('Os pagamentos online são confirmados pelo Mercado Pago.'); return json(env.pag); }
   if (rota === 'mercadopago' && met === 'POST') {
     const b = await corpo(req), cru = [b.token].map(v => String(v || '').slice(0, 1000).replace(/\s+/g, '')).filter(Boolean), PUB = /^(APP_USR|TEST)-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
     if (!cru.length) throw new Erro('O campo está vazio. Cole o Access Token e toque em Conectar.');
@@ -226,7 +213,7 @@ async function admin(req, env, url, rota) {
   }
   if (rota === 'conferir' && met === 'POST') {
     // Os menos conferidos primeiro, em blocos de 10.
-    const l = (await env.DB.prepare("SELECT id FROM inscritos WHERE status='Pendente' ORDER BY conferido LIMIT 10").all()).results;
+    const l = (await env.DB.prepare("SELECT id FROM inscritos WHERE status='Pendente' AND (escolha<>'dinheiro' OR link IS NOT NULL) ORDER BY conferido LIMIT 10").all()).results;
     for (const r of l) { await confere(env, r.id); }
     if (l.length) await env.DB.batch(l.map(r => env.DB.prepare('UPDATE inscritos SET conferido=? WHERE id=?').bind(Date.now(), r.id)));
     return json({ conferidos: l.length });
@@ -249,10 +236,11 @@ async function api(req, env, url) {
   const rota = url.pathname.slice(5), met = req.method;
   await prepara(env); await carregaAjustes(env);
   if (rota.startsWith('admin/')) return admin(req, env, url, rota.slice(6));
-  if (rota === 'site' && met === 'GET') return json({ ...env.cfg, online: env.pag.modo === 'auto' });
+  if (rota === 'site' && met === 'GET') return json({ ...env.cfg, online: !!env.MP_ACCESS_TOKEN });
   if (rota === 'inscricao' && met === 'POST') {
     if (!env.cfg.abertas) throw new Erro('As inscrições estão fechadas.', 403);
     const b = await corpo(req), f = ficha(b); await limita(env, req, 'ficha', 40, 60);
+    if (f.escolha === 'online' && !env.MP_ACCESS_TOKEN) throw new Erro('O pagamento online está indisponível. Tente mais tarde ou fale com a equipe.', 503);
     let r = await env.DB.prepare('SELECT * FROM inscritos WHERE nome=? COLLATE NOCASE AND nasc=? AND fone=?').bind(f.nome, f.nasc, f.fone).first();
     if (r?.status === 'Pago') throw new Erro('Já existe uma inscrição paga com esses dados.', 409);
     if (r) { r.escolha = f.escolha; await env.DB.prepare(`UPDATE inscritos SET ${COLS.map(c => c + '=?')}, link=? WHERE id=?`).bind(...COLS.map(c => f[c]), r.link, r.id).run(); }
@@ -260,7 +248,7 @@ async function api(req, env, url) {
       r = { id: crypto.randomUUID(), valor: preco(env), escolha: f.escolha };
       await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,${COLS}) VALUES (?,?,?,${COLS.map(() => '?')})`).bind(r.id, Date.now(), r.valor, ...COLS.map(c => f[c])).run();
     }
-    let link = null; if (env.pag.modo === 'auto' && f.escolha !== 'dinheiro') try { r.nome = f.nome; link = await linkDe(env, r, url.origin); } catch (e) { console.error(e.message); }
+    let link = null; if (f.escolha === 'online') try { r.nome = f.nome; link = await linkDe(env, r, url.origin); } catch (e) { console.error(e.message); }
     return json({ id: r.id, link }, 201);
   }
   const m = /^inscricao\/([0-9a-f-]{36})(\/escolher|\/avisar)?$/.exec(rota);
@@ -269,9 +257,11 @@ async function api(req, env, url) {
     if (m[2] === '/avisar' && met === 'POST') { await env.DB.prepare("UPDATE inscritos SET avisou=? WHERE id=? AND status='Pendente' AND avisou IS NULL").bind(Date.now(), r.id).run(); return json({ ok: true }); }
     if (m[2] === '/escolher' && met === 'POST') {
       if (r.status === 'Pago') throw new Erro('Esta inscrição já está paga.', 409);
-      const e = (await corpo(req)).escolha; if (!Object.hasOwn(ESCOLHAS, e)) throw new Erro('Escolha a forma de pagamento.');
+      const raw = (await corpo(req)).escolha; if (!Object.hasOwn(ESCOLHAS, raw)) throw new Erro('Escolha a forma de pagamento.');
+      const e = raw === 'dinheiro' ? raw : 'online';
+      if (e === 'online' && !env.MP_ACCESS_TOKEN) throw new Erro('Pagamento online indisponível. Tente de novo mais tarde.', 503);
       if (e !== r.escolha) { r.escolha = e; await env.DB.prepare('UPDATE inscritos SET escolha=? WHERE id=?').bind(e, r.id).run(); }
-      return json({ link: env.pag.modo === 'auto' && e !== 'dinheiro' ? await linkDe(env, r, url.origin) : null });
+      return json({ link: e === 'online' ? await linkDe(env, r, url.origin) : null });
     }
     if (!m[2] && met === 'GET') {
       if (r.status === 'Pendente' && r.link && env.MP_ACCESS_TOKEN && Date.now() - r.conferido > 8000) {
@@ -279,7 +269,7 @@ async function api(req, env, url) {
         try { await confere(env, r.id); r = await pega(env, r.id); } catch {}
       }
       const d = { nome: r.nome.split(' ')[0], status: r.status, valor: r.valor };
-      if (r.status === 'Pendente') { const p = env.pag; d.modo = p.modo; d.escolha = r.escolha; if (p.modo === 'manual') Object.assign(d, { avisou: !!r.avisou, pix: p.pix ? codigoPix({ chave: p.pix, nome: p.nome, cidade: p.cidade, valor: r.valor, id: idPix(r) }) : null, recebe: p.nome, cartao: p.cartao || null, whats: p.whats || null, inscrito: r.nome }); }
+      if (r.status === 'Pendente') { d.modo = 'auto'; d.escolha = r.escolha === 'dinheiro' ? 'dinheiro' : 'online'; }
       return json(d);
     }
   }

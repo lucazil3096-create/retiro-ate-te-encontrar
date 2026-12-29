@@ -12,18 +12,16 @@ Inscrição com pagamento pelo Mercado Pago (Pix e cartão parcelado), confirma�
 2. **Banco:** no projeto, abra **Storage**, crie um banco **Turso** e conecte ao projeto. As variáveis `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` entram sozinhas.
 3. Em **Deployments**, abra o último e toque em **Redeploy**.
 4. Abra `/admin` no site e entre com a senha inicial, entregue à parte. Dá para trocar em **Site e pagamento**.
-5. No painel, em **Site e pagamento**, preencha a chave Pix, o nome e a cidade de quem recebe e o WhatsApp para os comprovantes. O link do cartão é opcional.
+5. No painel, em **Site e pagamento**, conecte o Mercado Pago com o Access Token de produção, caso ainda não esteja conectado.
 6. Use sempre o endereço principal do projeto (`nome.vercel.app`), não os de prévia, que são fechados.
 
 Esqueceu a senha? Crie na Vercel a variável `ADMIN_SENHA` (10 caracteres ou mais), faça Redeploy, entre com ela, troque a senha no painel e apague a variável.
 
 **Nunca** coloque essas senhas no código, no GitHub ou em conversas. Se o token vazar, gere outro no Mercado Pago.
 
-## Pagamento conferido pela equipe (padrão)
+## Pagamentos automáticos e dinheiro
 
-Cada inscrito recebe um código Pix com o valor certo e uma identificação com o começo do nome, que aparece em muitos extratos. A pessoa envia o comprovante pelo WhatsApp e o painel mostra "Avisou que pagou, confira". Confira no banco se o dinheiro caiu e toque em **Marcar pago**. Não confie só no comprovante.
-
-## Mercado Pago, para confirmar sozinho (opcional)
+O inscrito escolhe pagar online e é enviado ao Checkout Pro do Mercado Pago, onde pode pagar como convidado por Pix ou cartão. O site confirma a inscrição após consultar o pagamento aprovado direto na API. Não é necessário enviar comprovante. Quem escolhe dinheiro permanece em Pendentes até a equipe receber e marcar como pago.
 
 Quem administra a conta da igreja entra em mercadopago.com.br/developers, abre **Suas integrações**, cria uma aplicação para pagamentos online com **Checkout Pro** e copia o **Access Token** de produção. O endereço de aviso já vai junto em cada cobrança, então não precisa configurar.
 
@@ -37,7 +35,7 @@ Faça uma inscrição de verdade com Pix, veja se ela aparece como paga em `/adm
 ## Bom saber
 
 - No automático, Pix e cartão abrem a página do Mercado Pago. Se algo falhar, o último erro aparece no painel, no quadro Mercado Pago.
-- **Inscritos** são só os que já pagaram. Quem escolheu dinheiro ou ainda não pagou fica em **Pendentes**, no painel e no PDF, até alguém tocar em **Marcar pago**.
+- **Inscritos** são só os que já pagaram. Quem ainda não pagou fica em **Pendentes**, no painel e no PDF. O Mercado Pago confirma os pagamentos online; a equipe confirma os pagamentos em dinheiro.
 - Preço, data, local, parcelas, música e abrir ou fechar inscrições ficam no painel, em **Site e pagamento**. Quem já se inscreveu continua com o preço antigo.
 - **Conferir pagamentos**, no painel, busca no Mercado Pago se algum aviso falhou.
 - Excluir alguém do painel não devolve o dinheiro.

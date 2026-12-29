@@ -5,7 +5,7 @@
 <div class="arte"><img src="arte.jpg" width="1199" height="1312" alt="Cartaz do Retiro de Jovens Até Te Encontrar, Ministério Aos Pés da Cruz"></div>
 <main>
 <section id="p1">
-<div class="toca" id="toca" hidden><button id="som" type="button" aria-label="Tocar a música tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="ic" d="M7 4v16l13-8z"/></svg></button><div><strong id="mnome">Música tema do retiro</strong><progress id="barra" max="1" value="0" aria-label="Andamento da música"></progress></div><div id="video"></div></div>
+<div class="toca" id="toca" hidden><button id="som" type="button" aria-label="Tocar a música tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="ic" d="M7 4v16l13-8z"/></svg></button><div><span class="tema-label">Música tema do retiro</span><strong id="mnome">Até Te Encontrar</strong><progress id="barra" max="1" value="0" aria-label="Andamento da música"></progress></div><div id="video"></div></div>
 <h1>Faça sua inscrição</h1>
 <dl>
 <div><dt>Quando</dt><dd data-c="quando">6 a 9 de fevereiro de 2027</dd></div>
@@ -14,27 +14,27 @@
 </dl>
 <p class="erro" id="fechado" hidden>As inscrições estão fechadas. Fale com a equipe do retiro.</p>
 <form id="f" novalidate>
-<h2>Quem vai</h2>
+<section class="bloco"><h2>Seus dados</h2>
 <label class="c" for="nome">Nome completo<input id="nome" autocomplete="name" maxlength="120" required></label>
 <label class="c" for="nasc">Data de nascimento<input id="nasc" type="date" min="1920-01-01" max="2026-12-31" required></label>
 <label class="c" for="fone">WhatsApp com DDD<input id="fone" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" required></label>
-<div id="menor" hidden>
+</section><section class="bloco" id="menor" hidden>
 <h2>Responsável</h2>
 <small>Quem tem menos de 18 anos precisa da autorização do pai, da mãe ou do responsável legal, que deve preencher esta parte.</small>
 <label class="c" for="rnome">Nome do responsável<input id="rnome" maxlength="120"></label>
 <label class="c" for="rfone">WhatsApp do responsável<input id="rfone" type="tel" inputmode="tel" maxlength="25"></label>
 <label class="op" for="raut"><input id="raut" type="checkbox"><span>Sou o responsável legal e autorizo a participação no retiro, <span data-c="quando">6 a 9 de fevereiro de 2027</span>.</span></label>
-</div>
-<h2>Saúde e emergência</h2>
+</section>
+<section class="bloco"><h2>Saúde e emergência</h2>
 <label class="c" for="enome">Contato de emergência<input id="enome" maxlength="120" required></label>
 <label class="c" for="efone">Telefone do contato<input id="efone" type="tel" inputmode="tel" maxlength="25" required></label>
 <label class="c" for="saude">Alergias, remédios ou cuidados de saúde (opcional)<small>Se tiver algum, conte aqui para a equipe poder cuidar.</small><textarea id="saude" maxlength="500"></textarea></label>
-<fieldset><h2>Como você vai pagar?</h2>
-<label class="op" for="online"><input type="radio" name="pag" id="online" value="online"><span>Pix ou cartão<small>Você escolhe na página do Mercado Pago. O cartão pode ser parcelado.</small></span></label>
-<label class="op" for="dinheiro"><input type="radio" name="pag" id="dinheiro" value="dinheiro"><span>Dinheiro<small>Pague para a equipe antes ou no dia do retiro. Sua inscrição fica pendente até lá.</small></span></label></fieldset>
+</section><fieldset class="bloco"><legend>Forma de pagamento</legend>
+<label class="op" for="online"><input type="radio" name="pag" id="online" value="online"><span><strong>Pagar online</strong><small>Pix ou cartão direto no Mercado Pago, sem precisar criar conta. Confirmação automática.</small></span></label>
+<label class="op" for="dinheiro"><input type="radio" name="pag" id="dinheiro" value="dinheiro"><span><strong>Pagar em dinheiro</strong><small>Entregue à equipe antes ou no dia do retiro. A inscrição fica pendente até o pagamento.</small></span></label></fieldset>
 <small class="topo">Seus dados ficam só com a equipe, para organizar o retiro e cuidar de quem participa.</small>
 <p class="erro" id="erro" role="alert" hidden></p>
-<button class="bt zap" id="ir">Continuar</button>
+<button class="bt zap" id="ir">Continuar inscrição</button>
 </form>
 <p class="equipe"><a href="/admin">Área da equipe</a></p>
 </section>

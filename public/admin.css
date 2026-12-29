@@ -28,3 +28,19 @@ button{cursor:pointer;background:transparent;border-color:var(--ink)}.f{backgrou
 .ver{min-height:44px;margin:4px 0 0;padding:8px 0;border:0;background:none;text-decoration:underline}#login label{margin-bottom:0}#lbt{display:block;width:100%;margin-top:14px;min-height:50px}
 .gr{margin:22px 0 4px}
 .oculto:not(:placeholder-shown){-webkit-text-security:disc}.msg{margin:10px 0 0;font-weight:700}.msg:empty{display:none}.msg.ruim{color:#9c0f19}
+
+/* O painel acompanha a mesma identidade visual da inscrição. */
+:root{--bg:#f6f1ec;--ink:#211c19;--soft:#665950;--or:#9c3d18;--line:#ded4cb;--field:#fffdfb}
+body{font-family:Montserrat,system-ui,-apple-system,sans-serif}
+h1,h2{font-family:Montserrat,system-ui,sans-serif;font-weight:700;letter-spacing:-.04em;line-height:1.18}
+h1{font-size:clamp(28px,6vw,40px)}h2{font-size:22px}
+.n{border:0;padding:0;gap:12px}
+.n>div{border:1px solid var(--line);border-radius:16px;padding:15px;background:var(--field)}
+button,input,select,textarea{border:1px solid var(--line);border-radius:12px;min-height:46px}
+.f,.pago{background:var(--or);border-color:var(--or);color:white}
+.cx{border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 8px 25px #30201208}
+#lista{border-top:0}
+.p{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:10px}
+#login{padding:24px;background:var(--field);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 30px #3020120c}
+.gr{margin:24px 0 12px}
+@media(max-width:520px){.w{padding-inline:16px}.n{grid-template-columns:repeat(2,minmax(0,1fr))}.n>div{padding:12px;font-size:13px}.n b{font-size:26px}#login{margin:7vh auto;padding:20px}}

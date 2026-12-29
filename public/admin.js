@@ -15,15 +15,14 @@ const fora = () => { esconde(); rows = []; $('lista').replaceChildren(); $('app'
 const carregaSite = async () => {
   site = await api('ajustes'); for (const k of ['preco', 'parcelas', 'quando', 'onde', 'musica', 'youtube']) $('s-' + k).value = site[k];
   $('s-abertas').value = site.abertas ? 'sim' : 'nao'; mostraErro(); $('tquando').textContent = site.quando;
-  $('mpconta').textContent = site.mp ? 'Conectado: ' + site.mp + '. ' + 'Para trocar, cole outro token.' : 'Não conectado. Não precisa dele se a equipe confere os pagamentos.';
+  $('mpconta').textContent = site.mp ? 'Conectado: ' + site.mp + '. ' + 'Para trocar, cole outro token.' : 'Não conectado. Conecte o Mercado Pago para receber Pix e cartão automaticamente.';
 };
-const carregaPag = async () => { const p = await api('pagamento'); for (const k of ['modo', 'pix', 'nome', 'cidade', 'whats', 'cartao']) $('g-' + k).value = p[k]; $('conf').hidden = p.modo !== 'auto'; pronto = !!(p.modo === 'auto' ? site.mp : p.pix || p.cartao); };
+const carregaPag = async () => { pronto = !!site.mp; $('conf').hidden = !pronto; };
 const mostraErro = () => { $('mperro').hidden = !site.erro; if (site.erro) $('mperro').textContent = 'Último erro, ' + new Date(site.erro.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + '. ' + site.erro.texto; };
 const aba = n => { for (const i of [1, 2]) { $('t' + i).hidden = i !== n; $('tab' + i).className = i === n ? 'f' : ''; $('tab' + i).setAttribute('aria-pressed', i === n); } av(''); };
 $('tab1').onclick = () => aba(1); $('tab2').onclick = () => aba(2);
 const envia = (id, f) => { $(id).onsubmit = async e => { e.preventDefault(); const b = $(id).querySelector('button.f'), m = $(id).querySelector('.msg'); b.disabled = true; m.className = 'msg'; m.textContent = 'Aguarde...'; try { m.textContent = await f(); } catch (x) { m.className = 'msg ruim'; m.textContent = x.message; } b.disabled = false; m.scrollIntoView({ block: 'nearest' }); }; };
 envia('fsite', async () => { const o = Object.fromEntries(['quando', 'onde', 'musica', 'youtube'].map(k => [k, $('s-' + k).value])); await api('ajustes', 'POST', { ...o, preco: +$('s-preco').value, parcelas: +$('s-parcelas').value, abertas: $('s-abertas').value === 'sim' }); await carregaSite(); return 'Site atualizado.'; });
-envia('fpag', async () => { await api('pagamento', 'POST', Object.fromEntries(['modo', 'pix', 'nome', 'cidade', 'whats', 'cartao'].map(k => [k, $('g-' + k).value]))); await carregaPag(); return pronto ? 'Pagamento salvo.' : 'Salvo, mas ainda falta a chave Pix.'; });
 envia('fmp', async () => { const d = await api('mercadopago', 'POST', { token: $('token').value }); $('token').value = ''; await carregaSite(); await carregaPag(); return 'Mercado Pago conectado: ' + d.conta + '. Pix e cartão agora confirmam sozinhos.'; });
 envia('fsenha', async () => { await api('senha', 'POST', { atual: $('atual').value, nova: $('nova').value }); $('fsenha').reset(); return 'Senha trocada.'; });
 const carrega = async () => { const d = await api('inscritos'); preco = d.preco; rows = d.inscritos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); $('login').hidden = true; $('app').hidden = false; pinta(); };
@@ -36,7 +35,7 @@ const pinta = () => {
     a.append(el('strong', '', r.nome), el('p', '', i + ' anos no retiro' + (r.fone ? ', ' + r.fone : '')), el('p', r.status === 'Devolvido' || r.status === 'Pendente' && r.avisou ? 'dev' : 's', r.status === 'Pago' ? 'Pago: ' + (r.forma || 'sem detalhe') : falta(r)));
     if (i < 18) b.append(el('p', r.aut ? '' : 'al', 'Responsável: ' + (r.resp || 'não informado') + (r.resp_fone ? ', ' + r.resp_fone : '') + (r.aut ? ' (autorizou)' : ' (sem autorização)')));
     b.append(el('p', '', 'Emergência: ' + (r.emerg || 'não informado') + (r.emerg_fone ? ', ' + r.emerg_fone : '')), el('p', '', 'Saúde: ' + (r.saude || 'não informado')));
-    if (r.status === 'Pendente') { const s = el('button', '', 'Marcar pago'); s.setAttribute('aria-label', 'Marcar como pago: ' + r.nome); s.onclick = async () => { s.disabled = true; try { await api('inscritos/' + r.id, 'PATCH', { status: 'Pago' }); await carrega(); av(r.nome + ' agora está em Inscritos.'); } catch (e) { av(e.message); s.disabled = false; } }; c.append(s); }
+    if (r.status === 'Pendente' && (r.escolha === 'dinheiro' || r.avisou)) { const s = el('button', '', 'Marcar pago'); s.setAttribute('aria-label', 'Marcar como pago: ' + r.nome); s.onclick = async () => { s.disabled = true; try { await api('inscritos/' + r.id, 'PATCH', { status: 'Pago' }); await carrega(); av(r.nome + ' agora está em Inscritos.'); } catch (e) { av(e.message); s.disabled = false; } }; c.append(s); }
     const e = el('button', '', 'Editar'); e.setAttribute('aria-label', 'Editar ' + r.nome); e.onclick = () => abre(r); c.append(e); p.append(a, b, c); return p;
   };
   const grupo = (t, l) => l.length ? [el('h2', 'gr', t + ' (' + l.length + ')'), ...l.map(cartao)] : [];
