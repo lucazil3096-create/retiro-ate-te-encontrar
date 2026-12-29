@@ -39,7 +39,9 @@ Faça uma inscrição de verdade com Pix, veja se ela aparece como paga em `/adm
 
 ## Música tema
 
-Em `public/inscricao.js`, cole o link do YouTube em `YOUTUBE`. Ou coloque o arquivo em `public/musica.mp3` (até 25 MB), só se vocês tiverem direito de publicar a música. Sem nenhum dos dois, o tocador não aparece. A música começa quando a pessoa toca em **Se inscrever** na abertura, porque o celular bloqueia som sem toque.
+O site toca `public/musica.mp3` quando a pessoa toca em **Se inscrever** (o celular bloqueia som sem toque). O nome que aparece fica em `NOME_MP3`, em `public/inscricao.js`. Hoje o arquivo é uma melodia de teste: troque antes de divulgar, só por música que vocês possam publicar.
+
+Para testar: `/?youtube` toca pelo YouTube e `/?teste` deixa escolher um arquivo do aparelho, sem enviar.
 
 ## Testar no computador
 

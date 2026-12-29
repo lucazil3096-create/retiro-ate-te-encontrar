@@ -73,3 +73,4 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:500 15px/1.5 Montserrat,san
 @keyframes surge{from{opacity:0}}
 @keyframes sobe{0%{opacity:0;transform:none}20%{opacity:.7}80%{opacity:.4}100%{opacity:0;transform:translate(30px,-46vh)}}
 @keyframes chama{0%,70%,100%{transform:none}82%{transform:scale(1.035)}}
+#escolhe{position:relative;display:block;margin-top:10px;padding:12px;border:2px dashed #fff;border-radius:12px;cursor:pointer}#capa #arquivo{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}#escolhe:focus-within{outline:3px solid #fff;outline-offset:2px}

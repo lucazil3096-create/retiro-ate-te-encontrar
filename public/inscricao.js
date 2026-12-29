@@ -51,14 +51,16 @@ let aoEntrar = () => {};
 // Cole o link do YouTube aqui, ou deixe vazio e coloque o arquivo em public/musica.mp3.
 const YOUTUBE = 'https://www.youtube.com/watch?v=gNa42PJJ-m0';
 const MUSICA = 'Até Te Encontrar, Rebeca Carvalho e Gabriela Rocha';
-// Teste: abrir o site com ?mp3 no fim do endereço usa o arquivo no lugar do YouTube.
-const TESTE_MP3 = new URLSearchParams(location.search).has('mp3');
+// O site usa public/musica.mp3. Para testes, no fim do endereço:
+//   ?youtube  toca pelo YouTube
+//   ?teste    deixa escolher um arquivo do próprio aparelho, que não é enviado a lugar nenhum
+const modo = new URLSearchParams(location.search), NOME_MP3 = 'Música de teste';
 (async () => {
-  $('mnome').textContent = TESTE_MP3 ? 'Música de teste' : MUSICA;
+  $('mnome').textContent = modo.has('youtube') ? MUSICA : NOME_MP3;
   const icone = toca => { $('ic').setAttribute('d', toca ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'); $('som').setAttribute('aria-label', toca ? 'Pausar a música tema' : 'Tocar a música tema'); };
   // O celular só libera som depois de um toque, então a música começa no botão da abertura.
   const abre = toca => { aoEntrar = toca; $('mudo').hidden = false; };
-  const yt = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/.exec(TESTE_MP3 ? '' : YOUTUBE);
+  const yt = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/.exec(modo.has('youtube') ? YOUTUBE : '');
   if (yt) {
     $('barra').hidden = true; $('toca').hidden = false;
     $('som').onclick = () => {
@@ -75,4 +77,8 @@ const TESTE_MP3 = new URLSearchParams(location.search).has('mp3');
   const toca = () => a.play().catch(() => { $('mnome').textContent = 'Toque de novo para ouvir'; });
   $('som').onclick = () => { if (a.paused) toca(); else a.pause(); };
   abre(toca);
+  if (modo.has('teste')) {
+    $('escolhe').hidden = false;
+    $('arquivo').onchange = e => { const f = e.target.files[0]; if (!f) return; a.src = URL.createObjectURL(f); $('nomearq').textContent = 'Música escolhida. Agora toque em Se inscrever.'; $('mnome').textContent = 'Até Te Encontrar'; };
+  }
 })();
