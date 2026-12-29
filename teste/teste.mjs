@@ -27,12 +27,12 @@ const B = 'http://127.0.0.1:8788'; let ck = '';
 const c = async (rota, method = 'GET', b, h = {}) => { const r = await fetch(B + '/api/' + rota, { method, headers: { origin: B, cookie: ck, ...(b ? { 'content-type': 'application/json' } : {}), ...h }, body: b && JSON.stringify(b) }); return { s: r.status, d: await r.json(), h: r.headers }; };
 const aviso = id => c('mp/aviso', 'POST', { type: 'payment', data: { id } });
 const paga = (id, ref, o = {}) => { pags[id] = { id, external_reference: ref, status: 'approved', currency_id: 'BRL', transaction_amount: 150, payment_method_id: 'pix', payment_type_id: 'bank_transfer', ...o }; };
-const zera = async () => (await import('../src/banco.js')).DB.prepare('DELETE FROM tentativas').run();
+async function zera() { (await import('../src/banco.js')).DB.prepare('DELETE FROM tentativas').run(); }
 const F = { nome: 'Jovem de Teste', nasc: '2010-02-07', fone: '(21) 99999-5555', resp: 'Mãe de Teste', resp_fone: '21999995556', aut: true, emerg: 'Tia', emerg_fone: '21999995557', saude: 'nenhum', concordo: true };
 let falhou;
 try {
   assert.equal((await c('admin/inscritos')).s, 401); assert.equal((await c('admin/ajustes')).s, 401); assert.equal((await c('admin/ajustes', 'POST', {})).s, 401);
-  if (process.env.SENHA_INICIAL) { assert.equal((await c('admin/entrar', 'POST', { senha: process.env.SENHA_INICIAL + 'x' })).s, 401); assert.equal((await c('admin/entrar', 'POST', { senha: process.env.SENHA_INICIAL })).s, 200); }
+  if (process.env.SENHA_INICIAL) { assert.equal((await c('admin/entrar', 'POST', { senha: process.env.SENHA_INICIAL + 'x' })).s, 401); assert.equal((await c('admin/entrar', 'POST', { senha: process.env.SENHA_INICIAL })).s, 200); assert.equal((await c('admin/entrar', 'POST', { senha: ' ' + process.env.SENHA_INICIAL.toUpperCase() })).s, 200); await zera(); }
   ck = (await c('admin/entrar', 'POST', { senha: 'recuperacao-123' })).h.get('set-cookie').split(';')[0];
   assert.equal((await c('admin/mercadopago', 'POST', { token: 'token-errado-que-nao-existe' })).s, 400);
   assert.equal((await c('admin/mercadopago', 'POST', { token: 'TESTE_'.padEnd(30, 'x') })).d.conta, 'IGREJA');

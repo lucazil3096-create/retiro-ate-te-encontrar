@@ -2,7 +2,7 @@ const enc = new TextEncoder();
 const json = (d, status = 200, h = {}) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h } });
 class Erro extends Error { constructor(m, s = 400) { super(m); this.s = s; } }
 // Senha inicial do painel, embaralhada: não dá para ler a senha a partir daqui. Vale até ser trocada no painel.
-const INICIAL = { sal: 'f2d40981d6efe4d2f1955f5a7d56c61b73d0bdfe5908c79ea1cbf9f498e5fb09', hash: '4a1fdd915ae6a9d841b1cb3b6059450784b8a6686e374966cb11f00a1e5994b6' };
+const INICIAL = { sal: '78e0637c070657405ba4a37287e439951330f0e9a95c71505bccd8b467a409f1', hash: 'c054329ccbc99ac2fa271650ddbddeddfacda60d708e7318c9bc8f0a713f5b1d' };
 // O que o painel pode mudar, com o valor inicial.
 const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Até Te Encontrar', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0', abertas: true };
 const preco = env => env.cfg.preco;
@@ -127,9 +127,11 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')
 async function hmac(chave, t) { const k = await crypto.subtle.importKey('raw', enc.encode(chave), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return hex(await crypto.subtle.sign('HMAC', k, enc.encode(t))); }
 const igual = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return !d; };
 const alea = () => hex(crypto.getRandomValues(new Uint8Array(32)));
-async function embaralha(senha, sal) { const k = await crypto.subtle.importKey('raw', enc.encode(senha), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(sal), iterations: 210000 }, k, 256)); }
+// Espaço, acento e maiúscula não fazem diferença na senha.
+const simples = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f\s]/g, '').toLowerCase();
+async function embaralha(senha, sal) { senha = simples(senha); const k = await crypto.subtle.importKey('raw', enc.encode(senha), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(sal), iterations: 210000 }, k, 256)); }
 async function criaSenha(env, senha) {
-  if (typeof senha !== 'string' || senha.length < 10 || senha.length > 200) throw new Erro('A senha precisa ter pelo menos 10 caracteres.');
+  if (typeof senha !== 'string' || simples(senha).length < 10 || senha.length > 200) throw new Erro('A senha precisa ter pelo menos 10 caracteres.');
   const sal = alea(); env.seg.senha = { sal, hash: await embaralha(senha, sal), sessao: alea() }; await grava(env, 'senha', env.seg.senha);
 }
 // ADMIN_SENHA na Vercel é opcional: serve para entrar se a senha do painel for esquecida.
