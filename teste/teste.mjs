@@ -1,11 +1,12 @@
 // Sobe o sistema com um Mercado Pago de mentira e percorre o caminho inteiro.
 import http from 'node:http'; import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'; import assert from 'node:assert/strict';
-const pags = {}, prefs = []; let cai = false;
+const pags = {}, prefs = [], pixs = []; let cai = false, semChave = false;
 const mp = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); q.on('end', () => {
   const u = new URL(q.url, 'http://x'), ok = (d, s = 200) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(d)); };
   if (cai || q.headers.authorization !== 'Bearer ' + 'TESTE_'.padEnd(30, 'x')) return ok({}, 500);
   if (u.pathname === '/users/me') return ok({ id: 1, nickname: 'IGREJA' });
   if (u.pathname === '/checkout/preferences') { prefs.push(JSON.parse(b)); return ok({ init_point: 'https://mp.exemplo/' + prefs.length }, 201); }
+  if (u.pathname === '/v1/payments' && q.method === 'POST') { if (semChave) return ok({ message: 'Collector user without key enabled for QR render', cause: [{ code: 13253 }] }, 400); const d = JSON.parse(b); pixs.push(d); return ok({ id: 9000 + pixs.length, status: 'pending', point_of_interaction: { transaction_data: { qr_code: 'PIXCODIGO' + pixs.length } } }, 201); }
   if (u.pathname === '/v1/payments/search') return ok({ results: Object.values(pags).filter(p => p.external_reference === u.searchParams.get('external_reference')) });
   const p = pags[u.pathname.split('/').pop()]; ok(p || {}, p ? 200 : 404); }); }).listen(8799);
 rmSync('.teste', { recursive: true, force: true }); mkdirSync('.teste');
@@ -56,14 +57,15 @@ try {
   await zera();
   assert.equal((await c('inscricao', 'POST', { ...F, aut: false })).s, 400);
   assert.equal((await c('inscricao', 'POST', { ...F, nasc: '2010-02-31' })).s, 400);
-  const a = await c('inscricao', 'POST', F); assert.equal(a.s, 201); assert.match(a.d.link, /^https:/); const id = a.d.id;
-  assert.equal(prefs[0].items[0].unit_price, 150); assert.equal(prefs[0].external_reference, id);
-  assert.equal((await c('inscricao', 'POST', F)).d.id, id, 'repetir a ficha não duplica'); assert.equal(prefs.length, 1);
+  const a = await c('inscricao', 'POST', F); assert.equal(a.s, 201); assert.equal(a.d.link, null); const id = a.d.id; assert.equal((await c('inscricao/' + id)).d.pix, 'PIXCODIGO1');
+  assert.equal(pixs[0].transaction_amount, 150); assert.equal(pixs[0].external_reference, id); assert.equal(pixs[0].payment_method_id, 'pix'); assert.match(pixs[0].payer.email, /^inscrito\.[0-9a-f]{8}@[\w.-]+$/); assert.match(pixs[0].date_of_expiration, /\.\d{3}\+00:00$/);
+  assert.equal((await c('inscricao', 'POST', F)).d.id, id, 'repetir a ficha não duplica'); assert.equal(pixs.length, 1);
   const st = async i => (await c('inscricao/' + i)).d.status;
   paga(1, id, { transaction_amount: 1 }); await aviso(1); assert.equal(await st(id), 'Pendente', 'valor menor não vale');
   assert.equal((await aviso(999)).s, 200); assert.equal(await st(id), 'Pendente', 'aviso falso não vale');
   delete pags[1]; paga(2, id); await aviso(2); assert.equal(await st(id), 'Pago');
   assert.equal((await c('inscricao', 'POST', F)).s, 409); assert.equal((await c(`inscricao/${id}/escolher`, 'POST', { escolha: 'pix' })).s, 409);
+  semChave = true; const sk = await c('inscricao', 'POST', { ...F, nome: 'Sem Chave' }); assert.equal(sk.s, 201); assert.match((await c(`inscricao/${sk.d.id}/escolher`, 'POST', { escolha: 'pix' })).d.erro, /liberado/); semChave = false; assert.match((await c(`inscricao/${sk.d.id}/escolher`, 'POST', { escolha: 'pix' })).d.pix, /^PIXCODIGO/); await (await import('../src/banco.js')).DB.prepare('DELETE FROM inscritos WHERE id=?').bind(sk.d.id).run();
   const ss = await c('inscricao', 'POST', { ...F, nome: 'Sem Saude', saude: '', escolha: 'dinheiro' }); assert.equal(ss.s, 201, 'saúde é opcional'); await (await import('../src/banco.js')).DB.prepare('DELETE FROM inscritos WHERE id=?').bind(ss.d.id).run();
   // ---- dinheiro e troca de forma ----
   assert.equal((await c('inscricao', 'POST', { ...F, nome: 'Sem Forma', escolha: '' })).s, 400);

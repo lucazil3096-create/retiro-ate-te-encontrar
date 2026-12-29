@@ -14,10 +14,11 @@ const esconde = () => { for (const b of document.querySelectorAll('.ver[aria-pre
 const fora = () => { esconde(); rows = []; $('lista').replaceChildren(); $('app').hidden = true; $('ed').hidden = true; $('login').hidden = false; };
 const carregaSite = async () => {
   site = await api('ajustes'); for (const k of ['preco', 'parcelas', 'quando', 'onde', 'musica', 'youtube']) $('s-' + k).value = site[k];
-  $('s-abertas').value = site.abertas ? 'sim' : 'nao'; $('tquando').textContent = site.quando;
+  $('s-abertas').value = site.abertas ? 'sim' : 'nao'; mostraErro(); $('tquando').textContent = site.quando;
   $('mpconta').textContent = site.mp ? 'Conectado: ' + site.mp + '. Para trocar, cole outro token.' : 'Não conectado. Não precisa dele se a equipe confere os pagamentos.';
 };
 const carregaPag = async () => { const p = await api('pagamento'); for (const k of ['modo', 'pix', 'nome', 'cidade', 'whats', 'cartao']) $('g-' + k).value = p[k]; $('conf').hidden = p.modo !== 'auto'; pronto = !!(p.modo === 'auto' ? site.mp : p.pix || p.cartao); };
+const mostraErro = () => { $('mperro').hidden = !site.erro; if (site.erro) $('mperro').textContent = 'Último erro, ' + new Date(site.erro.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + '. ' + site.erro.texto; };
 const aba = n => { for (const i of [1, 2]) { $('t' + i).hidden = i !== n; $('tab' + i).className = i === n ? 'f' : ''; $('tab' + i).setAttribute('aria-pressed', i === n); } av(''); };
 $('tab1').onclick = () => aba(1); $('tab2').onclick = () => aba(2);
 const envia = (id, f) => { $(id).onsubmit = async e => { e.preventDefault(); const b = $(id).querySelector('button.f'), m = $(id).querySelector('.msg'); b.disabled = true; m.className = 'msg'; m.textContent = 'Aguarde...'; try { m.textContent = await f(); } catch (x) { m.className = 'msg ruim'; m.textContent = x.message; } b.disabled = false; m.scrollIntoView({ block: 'nearest' }); }; };
