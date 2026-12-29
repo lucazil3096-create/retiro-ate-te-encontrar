@@ -10,11 +10,12 @@ Inscrição com pagamento pelo Mercado Pago (Pix e cartão parcelado), confirma�
 
 1. Em vercel.com/new, entre com o GitHub e importe `retiro-ate-te-encontrar`. Não mude nenhuma configuração e toque em **Deploy**.
 2. **Banco:** no projeto, abra **Storage**, crie um banco **Turso** e conecte ao projeto. As variáveis `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` entram sozinhas.
-3. **Senhas:** em **Settings > Environment Variables**, crie:
-   - `MP_ACCESS_TOKEN`: o Access Token do Mercado Pago (veja abaixo).
-   - `ADMIN_SENHA`: a senha do painel, com pelo menos 10 caracteres. Use uma longa e só para isso.
-4. Em **Deployments**, abra o último e toque em **Redeploy** para as variáveis valerem.
-5. Use sempre o endereço principal do projeto (`nome.vercel.app`), não os de prévia, que são fechados.
+3. Em **Deployments**, abra o último e toque em **Redeploy**.
+4. Abra `/admin` no site, digite o código de primeiro acesso e crie a senha do painel.
+5. No painel, em **Site e pagamento**, cole o Access Token do Mercado Pago.
+6. Use sempre o endereço principal do projeto (`nome.vercel.app`), não os de prévia, que são fechados.
+
+Esqueceu a senha? Crie na Vercel a variável `ADMIN_SENHA` (10 caracteres ou mais), faça Redeploy, entre com ela, troque a senha no painel e apague a variável.
 
 **Nunca** coloque essas senhas no código, no GitHub ou em conversas. Se o token vazar, gere outro no Mercado Pago.
 
@@ -31,15 +32,14 @@ Faça uma inscrição de verdade com Pix, veja se ela aparece como paga em `/adm
 
 ## Bom saber
 
-- As parcelas vão até 12. Para mudar, crie a variável `PARCELAS`.
-- O preço cobrado é R$ 150. Para mudar, crie a variável `PRECO` na Vercel e troque também o texto em `public/index.html`. Quem já se inscreveu continua com o preço antigo.
+- Preço, data, local, parcelas, música e abrir ou fechar inscrições ficam no painel, em **Site e pagamento**. Quem já se inscreveu continua com o preço antigo.
 - **Conferir pagamentos**, no painel, busca no Mercado Pago se algum aviso falhou.
 - Excluir alguém do painel não devolve o dinheiro.
 - Há dados de saúde e de menores no banco. Depois do retiro, apague as inscrições.
 
 ## Música tema
 
-A música toca pelo YouTube quando a pessoa toca em **Se inscrever** (o celular bloqueia som sem toque). O link e o nome ficam em `YOUTUBE` e `MUSICA`, em `public/inscricao.js`.
+A música toca pelo YouTube quando a pessoa toca em **Se inscrever** (o celular bloqueia som sem toque). O link e o nome ficam no painel.
 
 Para testar: `/?mp3` toca `public/musica.mp3`, uma melodia provisória, e `/?teste` deixa escolher um arquivo do aparelho, sem enviar.
 

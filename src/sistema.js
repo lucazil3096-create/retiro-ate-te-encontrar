@@ -1,7 +1,11 @@
 const enc = new TextEncoder();
 const json = (d, status = 200, h = {}) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h } });
 class Erro extends Error { constructor(m, s = 400) { super(m); this.s = s; } }
-const preco = env => +env.PRECO || 150; // valor da inscrição em reais
+// Código de primeiro acesso (guardado embaralhado). Só vale enquanto não existe senha.
+const CODIGO = '3c09ef3a0a336e6d71d81f10025ba008959fc81601ba33c535c49e47a010593f';
+// O que o painel pode mudar, com o valor inicial.
+const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Até Te Encontrar', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0', abertas: true };
+const preco = env => env.cfg.preco;
 const STATUS = ['Pendente', 'Pago', 'Devolvido'];
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -14,8 +18,24 @@ const prepara = env => tabelas ??= env.DB.batch([
     valor REAL NOT NULL, status TEXT NOT NULL DEFAULT 'Pendente', forma TEXT NOT NULL DEFAULT '',
     pagamento_id TEXT, pago_em INTEGER, link TEXT, conferido INTEGER NOT NULL DEFAULT 0)`),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS tentativas (chave TEXT NOT NULL, quando INTEGER NOT NULL)'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)'),
   env.DB.prepare('CREATE INDEX IF NOT EXISTS i_tent ON tentativas (chave, quando)'),
 ]).catch(e => { tabelas = undefined; throw e; });
+
+// ---------- ajustes ----------
+async function carregaAjustes(env) {
+  const o = {}; for (const l of (await env.DB.prepare('SELECT chave, valor FROM ajustes').all()).results) try { o[l.chave] = JSON.parse(l.valor); } catch {}
+  env.cfg = { ...PADRAO, ...o.site }; env.seg = o; env.MP_ACCESS_TOKEN = o.mp?.token || env.MP_ACCESS_TOKEN;
+}
+const grava = (env, k, v) => env.DB.prepare('INSERT INTO ajustes VALUES (?,?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor').bind(k, JSON.stringify(v)).run();
+function validaSite(b) {
+  const c = { preco: Math.round(+b.preco * 100) / 100, parcelas: Math.round(+b.parcelas), quando: txt(b.quando, 80), onde: txt(b.onde, 160), musica: txt(b.musica, 80), youtube: txt(b.youtube, 200), abertas: b.abertas === true };
+  if (!(c.preco >= 1 && c.preco <= 10000)) throw new Erro('Confira o valor da inscrição.');
+  if (!(c.parcelas >= 1 && c.parcelas <= 12)) throw new Erro('As parcelas vão de 1 a 12.');
+  if (!c.quando || !c.onde) throw new Erro('Preencha a data e o local.');
+  if (c.youtube && !/^https:\/\/((www|m|music)\.)?(youtube\.com|youtu\.be)\//.test(c.youtube)) throw new Erro('Cole um link do YouTube que comece com https.');
+  return c;
+}
 
 // ---------- limites de uso ----------
 async function limita(env, req, tipo, max, minutos) {
@@ -78,7 +98,7 @@ async function linkDe(env, r, origem) {
     notification_url: origem + '/api/mp/aviso',
     back_urls: { success: volta, pending: volta, failure: volta }, auto_return: 'approved',
     // Fora: boleto e lotérica, que demoram para confirmar. Ficam Pix e cartão.
-    payment_methods: { installments: Math.min(12, Math.max(1, +env.PARCELAS || 12)), excluded_payment_types: [{ id: 'ticket' }] },
+    payment_methods: { installments: Math.min(12, Math.max(1, env.cfg.parcelas)), excluded_payment_types: [{ id: 'ticket' }] },
   }) });
   if (!/^https:\/\//.test(p.init_point || '')) throw new Erro('O Mercado Pago não devolveu o link.', 502);
   await env.DB.prepare('UPDATE inscritos SET link=? WHERE id=?').bind(p.init_point, r.id).run();
@@ -106,25 +126,57 @@ async function confere(env, id) {
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 async function hmac(chave, t) { const k = await crypto.subtle.importKey('raw', enc.encode(chave), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return hex(await crypto.subtle.sign('HMAC', k, enc.encode(t))); }
 const igual = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return !d; };
-const senhaOk = env => (env.ADMIN_SENHA || '').length >= 10;
+const alea = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+async function embaralha(senha, sal) { const k = await crypto.subtle.importKey('raw', enc.encode(senha), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(sal), iterations: 210000 }, k, 256)); }
+async function criaSenha(env, senha) {
+  if (typeof senha !== 'string' || senha.length < 10 || senha.length > 200) throw new Erro('A senha precisa ter pelo menos 10 caracteres.');
+  const sal = alea(); env.seg.senha = { sal, hash: await embaralha(senha, sal), sessao: alea() }; await grava(env, 'senha', env.seg.senha);
+}
+// ADMIN_SENHA na Vercel é opcional: serve para entrar se a senha do painel for esquecida.
+async function confereSenha(env, senha) {
+  const s = String(senha || '').slice(0, 200), r = env.ADMIN_SENHA || '';
+  if (r.length >= 10 && igual(await hmac('x', s), await hmac('x', r))) return true;
+  return !!env.seg.senha && igual(await embaralha(s, env.seg.senha.sal), env.seg.senha.hash);
+}
 const cookie = (v, seg) => `sessao=${v}; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${seg}`;
 async function logado(env, req) {
   const m = /(?:^|;\s*)sessao=(\d+)\.([0-9a-f]{64})/.exec(req.headers.get('cookie') || '');
-  return !!m && senhaOk(env) && +m[1] > Date.now() && igual(m[2], await hmac(env.ADMIN_SENHA, 'sessao.' + m[1]));
+  return !!m && !!env.seg.senha && +m[1] > Date.now() && igual(m[2], await hmac(env.seg.senha.sessao, 'sessao.' + m[1]));
 }
 
 async function admin(req, env, url, rota) {
   const met = req.method;
   if (met !== 'GET' && req.headers.get('origin') !== url.origin) throw new Erro('Origem inválida.', 403);
-  if (rota === 'entrar' && met === 'POST') {
-    if (!senhaOk(env)) throw new Erro('Configure a ADMIN_SENHA com pelo menos 10 caracteres na Vercel.', 503);
+  const sessao = async () => { const fim = Date.now() + 432e5; return json({ ok: true }, 200, { 'set-cookie': cookie(fim + '.' + await hmac(env.seg.senha.sessao, 'sessao.' + fim), 43200) }); };
+  if (rota === 'estado' && met === 'GET') return json({ criada: !!env.seg.senha });
+  if (rota === 'primeiro' && met === 'POST') {
     const b = await corpo(req); await limita(env, req, 'login', 8, 15);
-    if (!igual(await hmac('x', String(b.senha || '')), await hmac('x', env.ADMIN_SENHA))) throw new Erro('Senha errada.', 401);
-    const fim = Date.now() + 432e5;
-    return json({ ok: true }, 200, { 'set-cookie': cookie(fim + '.' + await hmac(env.ADMIN_SENHA, 'sessao.' + fim), 43200) });
+    if (env.seg.senha) throw new Erro('A senha já foi criada. Entre com ela.', 409);
+    if (!igual(hex(await crypto.subtle.digest('SHA-256', enc.encode(txt(b.codigo, 60).toUpperCase()))), CODIGO)) throw new Erro('Código de primeiro acesso errado.', 401);
+    await criaSenha(env, b.senha); return sessao();
+  }
+  if (rota === 'entrar' && met === 'POST') {
+    const b = await corpo(req); await limita(env, req, 'login', 8, 15);
+    if (!await confereSenha(env, b.senha)) throw new Erro('Senha errada.', 401);
+    if (!env.seg.senha) await criaSenha(env, b.senha);
+    return sessao();
   }
   if (rota === 'sair' && met === 'POST') return json({ ok: true }, 200, { 'set-cookie': cookie('', 0) });
   if (!await logado(env, req)) throw new Erro('Entre com a senha.', 401);
+  if (rota === 'ajustes' && met === 'GET') return json({ ...env.cfg, mp: env.seg.mp ? env.seg.mp.conta : env.MP_ACCESS_TOKEN ? 'configurado na Vercel' : null });
+  if (rota === 'ajustes' && met === 'POST') { await grava(env, 'site', validaSite(await corpo(req))); return json({ ok: true }); }
+  if (rota === 'mercadopago' && met === 'POST') {
+    const token = txt((await corpo(req)).token, 300); if (!/^[A-Za-z0-9_-]{20,}$/.test(token)) throw new Erro('Este não parece um Access Token. Copie de novo no Mercado Pago.');
+    const t = await fetch((env.MP_API || 'https://api.mercadopago.com') + '/users/me', { headers: { authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(15000) }).catch(() => null);
+    if (!t) throw new Erro('O Mercado Pago não respondeu. Tente de novo.', 502);
+    if (!t.ok) throw new Erro('O Mercado Pago não aceitou este token. Copie de novo.');
+    const u = await t.json(), conta = txt([u.nickname, u.email].filter(Boolean).join(', '), 200) || 'conta ' + u.id;
+    await grava(env, 'mp', { token, conta });
+    // Links já criados pertencem à conta anterior.
+    await env.DB.prepare("UPDATE inscritos SET link=NULL WHERE status='Pendente'").run();
+    return json({ conta });
+  }
+  if (rota === 'senha' && met === 'POST') { const b = await corpo(req); await limita(env, req, 'login', 8, 15); if (!await confereSenha(env, b.atual)) throw new Erro('A senha atual está errada.', 400); await criaSenha(env, b.nova); return sessao(); }
   if (rota === 'inscritos' && met === 'GET')
     return json({ preco: preco(env), inscritos: (await env.DB.prepare('SELECT id,criado,nome,nasc,fone,resp,resp_fone,aut,emerg,emerg_fone,saude,valor,status,forma,pagamento_id,pago_em FROM inscritos').all()).results });
   if (rota === 'inscritos' && met === 'POST') {
@@ -155,9 +207,11 @@ async function admin(req, env, url, rota) {
 
 async function api(req, env, url) {
   const rota = url.pathname.slice(5), met = req.method;
-  await prepara(env);
+  await prepara(env); await carregaAjustes(env);
   if (rota.startsWith('admin/')) return admin(req, env, url, rota.slice(6));
+  if (rota === 'site' && met === 'GET') return json(env.cfg);
   if (rota === 'inscricao' && met === 'POST') {
+    if (!env.cfg.abertas) throw new Erro('As inscrições estão fechadas.', 403);
     const b = await corpo(req), f = ficha(b); await limita(env, req, 'ficha', 40, 60);
     let r = await env.DB.prepare('SELECT * FROM inscritos WHERE nome=? COLLATE NOCASE AND nasc=? AND fone=?').bind(f.nome, f.nasc, f.fone).first();
     if (r?.status === 'Pago') throw new Erro('Já existe uma inscrição paga com esses dados.', 409);
@@ -202,5 +256,5 @@ async function fetchPagamento(env, id) {
 
 export default async function sistema(req, env, url) {
   try { return await api(req, env, url); }
-  catch (e) { if (e instanceof Erro) return json({ erro: e.message }, e.s); console.error(e); return json({ erro: 'Algo deu errado. Tente de novo.' }, 500); }
+  catch (e) { if (/^Falta conectar o banco/.test(e.message)) return json({ erro: 'Falta ligar o banco de dados: na Vercel, abra Storage e conecte um banco Turso.' }, 503); if (e instanceof Erro) return json({ erro: e.message }, e.s); console.error(e); return json({ erro: 'Algo deu errado. Tente de novo.' }, 500); }
 }

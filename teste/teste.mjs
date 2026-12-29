@@ -3,12 +3,13 @@ import http from 'node:http'; import { existsSync, mkdirSync, readFileSync, rmSy
 const pags = {}, prefs = []; let cai = false;
 const mp = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); q.on('end', () => {
   const u = new URL(q.url, 'http://x'), ok = (d, s = 200) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(d)); };
-  if (cai || q.headers.authorization !== 'Bearer TESTE') return ok({}, 500);
+  if (cai || q.headers.authorization !== 'Bearer ' + 'TESTE_'.padEnd(30, 'x')) return ok({}, 500);
+  if (u.pathname === '/users/me') return ok({ id: 1, nickname: 'IGREJA' });
   if (u.pathname === '/checkout/preferences') { prefs.push(JSON.parse(b)); return ok({ init_point: 'https://mp.exemplo/' + prefs.length }, 201); }
   if (u.pathname === '/v1/payments/search') return ok({ results: Object.values(pags).filter(p => p.external_reference === u.searchParams.get('external_reference')) });
   const p = pags[u.pathname.split('/').pop()]; ok(p || {}, p ? 200 : 404); }); }).listen(8799);
 rmSync('.teste', { recursive: true, force: true }); mkdirSync('.teste');
-Object.assign(process.env, { MP_ACCESS_TOKEN: 'TESTE', ADMIN_SENHA: 'senha-de-teste-123', MP_API: 'http://127.0.0.1:8799', TURSO_DATABASE_URL: 'file:.teste/banco.db' });
+Object.assign(process.env, { ADMIN_SENHA: 'recuperacao-123', MP_API: 'http://127.0.0.1:8799', TURSO_DATABASE_URL: 'file:.teste/banco.db' });
 const api = await import('../api/index.js'), tipos = { html: 'text/html', js: 'text/javascript', css: 'text/css', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2' };
 const cab = Object.fromEntries(JSON.parse(readFileSync('vercel.json')).headers[0].headers.map(h => [h.key, h.value]));
 // Imita a Vercel: páginas de public/ e /api/* reescrito para api/index.
@@ -26,10 +27,22 @@ const B = 'http://127.0.0.1:8788'; let ck = '';
 const c = async (rota, method = 'GET', b, h = {}) => { const r = await fetch(B + '/api/' + rota, { method, headers: { origin: B, cookie: ck, ...(b ? { 'content-type': 'application/json' } : {}), ...h }, body: b && JSON.stringify(b) }); return { s: r.status, d: await r.json(), h: r.headers }; };
 const aviso = id => c('mp/aviso', 'POST', { type: 'payment', data: { id } });
 const paga = (id, ref, o = {}) => { pags[id] = { id, external_reference: ref, status: 'approved', currency_id: 'BRL', transaction_amount: 150, payment_method_id: 'pix', payment_type_id: 'bank_transfer', ...o }; };
+const zera = async () => (await import('../src/banco.js')).DB.prepare('DELETE FROM tentativas').run();
 const F = { nome: 'Jovem de Teste', nasc: '2010-02-07', fone: '(21) 99999-5555', resp: 'Mãe de Teste', resp_fone: '21999995556', aut: true, emerg: 'Tia', emerg_fone: '21999995557', saude: 'nenhum', concordo: true };
 let falhou;
 try {
-  assert.equal((await c('admin/inscritos')).s, 401);
+  assert.equal((await c('admin/inscritos')).s, 401); assert.equal((await c('admin/ajustes')).s, 401); assert.equal((await c('admin/ajustes', 'POST', {})).s, 401);
+  assert.equal((await c('admin/estado')).d.criada, false); assert.equal((await c('admin/primeiro', 'POST', { codigo: 'errado', senha: 'senha-de-teste-123' })).s, 401);
+  if (process.env.CODIGO) { assert.equal((await c('admin/primeiro', 'POST', { codigo: process.env.CODIGO, senha: 'curta' })).s, 400); assert.equal((await c('admin/primeiro', 'POST', { codigo: process.env.CODIGO.toLowerCase(), senha: 'recuperacao-123' })).s, 200); }
+  ck = (await c('admin/entrar', 'POST', { senha: 'recuperacao-123' })).h.get('set-cookie').split(';')[0];
+  assert.equal((await c('admin/primeiro', 'POST', { codigo: process.env.CODIGO || 'x', senha: 'outra-senha-123' })).s, 409);
+  assert.equal((await c('admin/mercadopago', 'POST', { token: 'token-errado-que-nao-existe' })).s, 400);
+  assert.equal((await c('admin/mercadopago', 'POST', { token: 'TESTE_'.padEnd(30, 'x') })).d.conta, 'IGREJA');
+  const aj = (await c('admin/ajustes')).d; assert.equal(aj.mp, 'IGREJA'); assert.ok(!JSON.stringify(aj).includes('TESTE_')); assert.ok(!('mp' in (await c('site')).d));
+  assert.equal((await c('admin/ajustes', 'POST', { ...aj, youtube: 'javascript:alert(1)' })).s, 400);
+  await c('admin/ajustes', 'POST', { ...aj, abertas: false }); assert.equal((await c('inscricao', 'POST', { nome: 'x' })).s, 403); await c('admin/ajustes', 'POST', aj);
+  const velha = ck; const tr = await c('admin/senha', 'POST', { atual: 'recuperacao-123', nova: 'senha-de-teste-123' }); assert.equal(tr.s, 200); assert.equal((await c('admin/ajustes')).s, 401, 'trocar a senha derruba as sessões'); ck = '';
+  await zera();
   assert.equal((await c('inscricao', 'POST', { ...F, aut: false })).s, 400);
   assert.equal((await c('inscricao', 'POST', { ...F, nasc: '2010-02-31' })).s, 400);
   const a = await c('inscricao', 'POST', F); assert.equal(a.s, 201); assert.match(a.d.link, /^https:/); const id = a.d.id;
@@ -44,6 +57,7 @@ try {
   cai = true; assert.equal((await aviso(2)).s, 502, 'pede novo aviso'); const s2 = await c('inscricao', 'POST', { ...F, nome: 'Adulto Teste', nasc: '1990-01-01' }); assert.equal(s2.s, 201); assert.equal(s2.d.link, null); cai = false;
   assert.equal((await c('admin/entrar', 'POST', { senha: 'errada' })).s, 401);
   assert.equal((await c('admin/entrar', 'POST', { senha: 'senha-de-teste-123' }, { origin: 'https://outro.site' })).s, 403);
+  await c('admin/entrar', 'POST', { senha: 'errada2' });
   const l = await c('admin/entrar', 'POST', { senha: 'senha-de-teste-123' }); assert.equal(l.s, 200); assert.match(l.h.get('set-cookie'), /HttpOnly; Secure; SameSite=Strict/); ck = l.h.get('set-cookie').split(';')[0];
   paga(3, s2.d.id, { payment_method_id: 'visa', payment_type_id: 'credit_card', installments: 3 });
   assert.equal((await c('admin/conferir', 'POST')).d.conferidos, 1);

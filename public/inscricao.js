@@ -31,11 +31,11 @@ $('f').addEventListener('submit', async e => {
 });
 
 // ---------- Abertura animada ----------
-let aoEntrar = () => {};
+let aoEntrar = () => {}, entrou = false;
 {
   const c = $('capa'), p = $('palco');
   $('po').append(...Array.from({ length: 12 }, (_, i) => { const e = document.createElement('i'), t = 3 + i % 4; e.style.cssText = `left:${(i * 37 + 9) % 100}%;width:${t}px;height:${t}px;animation-delay:${3 + i * .75}s`; return e; }));
-  const entra = () => { c.close(); aoEntrar(); };
+  const entra = () => { c.close(); entrou = true; aoEntrar(); };
   $('entrar').onclick = entra;
   // Tocar na arte ou arrastar para cima também abre. Os dois contam como toque para liberar o som.
   let y0 = null; const ceu = c.querySelector('.ceu');
@@ -48,14 +48,14 @@ let aoEntrar = () => {};
   Promise.race([Promise.all([...p.querySelectorAll('img')].map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 3000))]).then(() => { p.classList.add('vai'); c.classList.add('capa-pronta'); });
 }
 // ---------- Música tema ----------
-// Cole o link do YouTube aqui, ou deixe vazio e coloque o arquivo em public/musica.mp3.
-const YOUTUBE = 'https://www.youtube.com/watch?v=gNa42PJJ-m0';
-const MUSICA = 'Até Te Encontrar';
+// O link do YouTube e o nome da música ficam no painel, em Site.
 // O site toca pelo YouTube. Para testes, no fim do endereço:
 //   ?mp3      usa public/musica.mp3
 //   ?teste    deixa escolher um arquivo do próprio aparelho, que não é enviado a lugar nenhum
 const modo = new URLSearchParams(location.search), NOME_MP3 = 'Música de teste', usaMp3 = modo.has('mp3') || modo.has('teste');
 (async () => {
+  const site = await SITE || { musica: 'Até Te Encontrar', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0', abertas: true }, MUSICA = site.musica || 'Música tema', YOUTUBE = site.youtube;
+  if (!site.abertas) { $('fechado').hidden = false; $('f').hidden = true; $('entrar').textContent = 'Entrar'; }
   $('mnome').textContent = usaMp3 ? NOME_MP3 : MUSICA;
   const icone = toca => { $('ic').setAttribute('d', toca ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'); $('som').setAttribute('aria-label', toca ? 'Pausar a música tema' : 'Tocar a música tema'); };
   // O celular só libera som depois de um toque, então a música começa no botão da abertura.
@@ -71,6 +71,7 @@ const modo = new URLSearchParams(location.search), NOME_MP3 = 'Música de teste'
     abre(() => { if (!$('video').firstChild) $('som').click(); });
     return;
   }
+  if (!usaMp3) return;
   try { const r = await fetch('musica.mp3', { method: 'HEAD' }); if (!r.ok || !(r.headers.get('content-type') || '').startsWith('audio')) return; } catch { return; }
   const a = new Audio('musica.mp3'); a.loop = true; $('toca').hidden = false;
   a.onplay = () => icone(true); a.onpause = () => icone(false); a.ontimeupdate = () => { if (a.duration) $('barra').value = a.currentTime / a.duration; };
