@@ -23,13 +23,13 @@ const w = http.createServer((q, r) => { const l = []; q.on('data', c => l.push(c
   }
   let f = 'public' + (u.pathname === '/' ? '/index.html' : u.pathname); if (!existsSync(f)) f += '.html';
   if (!existsSync(f)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { ...cabs[f.includes('obrigado.html') ? 1 : 0], 'content-type': tipos[f.split('.').pop()] || 'application/octet-stream' }); r.end(readFileSync(f)); }); }).listen(8788);
+  r.writeHead(200, { ...cabs[0], 'content-type': tipos[f.split('.').pop()] || 'application/octet-stream' }); r.end(readFileSync(f)); }); }).listen(8788);
 const B = 'http://127.0.0.1:8788'; let ck = '';
 const c = async (rota, method = 'GET', b, h = {}) => { const r = await fetch(B + '/api/' + rota, { method, headers: { origin: B, cookie: ck, ...(b ? { 'content-type': 'application/json' } : {}), ...h }, body: b && JSON.stringify(b) }); return { s: r.status, d: await r.json(), h: r.headers }; };
 const aviso = id => c('mp/aviso', 'POST', { type: 'payment', data: { id } });
 const paga = (id, ref, o = {}) => { pags[id] = { id, external_reference: ref, status: 'approved', currency_id: 'BRL', transaction_amount: 150, payment_method_id: 'pix', payment_type_id: 'bank_transfer', ...o }; };
 async function zera() { (await import('../src/banco.js')).DB.prepare('DELETE FROM tentativas').run(); }
-const F = { nome: 'Jovem de Teste', nasc: '2010-02-07', fone: '(21) 99999-5555', resp: 'Mãe de Teste', resp_fone: '21999995556', aut: true, emerg: 'Tia', emerg_fone: '21999995557', saude: 'nenhum', escolha: 'pix' };
+const F = { nome: 'Jovem de Teste', nasc: '2010-02-07', fone: '(21) 99999-5555', resp: 'Mãe de Teste', resp_fone: '21999995556', aut: true, emerg: 'Tia', emerg_fone: '21999995557', saude: 'nenhum', escolha: 'online' };
 let falhou;
 try {
   assert.equal((await c('admin/inscritos')).s, 401); assert.equal((await c('admin/ajustes')).s, 401); assert.equal((await c('admin/ajustes', 'POST', {})).s, 401);
@@ -64,14 +64,7 @@ try {
   paga(1, id, { transaction_amount: 1 }); await aviso(1); assert.equal(await st(id), 'Pendente', 'valor menor não vale');
   assert.equal((await aviso(999)).s, 200); assert.equal(await st(id), 'Pendente', 'aviso falso não vale');
   delete pags[1]; paga(2, id); await aviso(2); assert.equal(await st(id), 'Pago');
-  assert.equal((await c('inscricao', 'POST', F)).s, 409); assert.equal((await c(`inscricao/${id}/escolher`, 'POST', { escolha: 'pix' })).s, 409);
-  // ---- cartão dentro do site ----
-  assert.equal((await c('admin/mercadopago', 'POST', { token: PK }, { cookie: globalThis.ckA })).d.cartao, true); const DB = (await import('../src/banco.js')).DB;
-  const cc = await c('inscricao', 'POST', { ...F, nome: 'Paga Cartão', escolha: 'cartao' }); assert.equal(cc.d.link, null); assert.equal((await c('inscricao/' + cc.d.id)).d.publica, PK);
-  const fd = { token: 'recusa1234567890', payment_method_id: 'visa', issuer_id: '25', installments: 3, transaction_amount: 1, payer: { email: 'a@b.com', identification: { type: 'CPF', number: '52998224725' } } }, cp = b => c(`inscricao/${cc.d.id}/cartao`, 'POST', b);
-  assert.match((await cp(fd)).d.erro, /limite/); assert.equal((await cp({ ...fd, installments: 24 })).s, 400); assert.equal((await cp({ ...fd, token: 'aprovado1234567890' })).d.status, 'Pago'); assert.equal(cards.at(-1).transaction_amount, 150, 'o valor vem do servidor'); assert.equal((await cp(fd)).s, 409);
-  assert.equal((await DB.prepare('SELECT forma FROM inscritos WHERE id=?').bind(cc.d.id).first()).forma, 'Cartão 3x'); await DB.prepare('DELETE FROM inscritos WHERE id=?').bind(cc.d.id).run();
-  const mpv = JSON.parse((await DB.prepare("SELECT valor FROM ajustes WHERE chave='mp'").first()).valor); delete mpv.publica; await DB.prepare("UPDATE ajustes SET valor=? WHERE chave='mp'").bind(JSON.stringify(mpv)).run();
+  assert.equal((await c('inscricao', 'POST', F)).s, 409); assert.equal((await c(`inscricao/${id}/escolher`, 'POST', { escolha: 'online' })).s, 409);
   const ss = await c('inscricao', 'POST', { ...F, nome: 'Sem Saude', saude: '', escolha: 'dinheiro' }); assert.equal(ss.s, 201, 'saúde é opcional'); await (await import('../src/banco.js')).DB.prepare('DELETE FROM inscritos WHERE id=?').bind(ss.d.id).run();
   // ---- dinheiro e troca de forma ----
   assert.equal((await c('inscricao', 'POST', { ...F, nome: 'Sem Forma', escolha: '' })).s, 400);

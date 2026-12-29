@@ -20,7 +20,7 @@ $('f').addEventListener('submit', async e => {
   }
   if (!v('enome')) return falha('enome', 'Escreva o nome do contato de emergência.');
   if (!fone('efone')) return falha('efone', 'Escreva o telefone do contato com DDD.');
-  const pag = document.querySelector('[name=pag]:checked'); if (!pag) return falha('pix', 'Escolha como você vai pagar.');
+  const pag = document.querySelector('[name=pag]:checked'); if (!pag) return falha('online', 'Escolha como você vai pagar.');
   livre(false);
   try {
     const r = await fetch('/api/inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: v('nome'), nasc: $('nasc').value, fone: v('fone'), resp: v('rnome'), resp_fone: v('rfone'), aut: menor && $('raut').checked, emerg: v('enome'), emerg_fone: v('efone'), saude: v('saude'), escolha: pag.value }) });

@@ -77,3 +77,4 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:500 15px/1.5 Montserrat,san
 .equipe{text-align:center;margin:36px 0 0}.equipe a{display:inline-block;padding:10px;color:var(--soft)}
 summary{cursor:pointer;padding:14px 0;font-weight:700}#qr{display:block;width:min(100%,280px);height:auto;margin:4px auto 12px;border-radius:10px}#manual p{margin:0}#manual [role=status]{margin-top:12px;font-weight:700}
 .esc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}.esc button{min-height:52px;padding:8px;border:2px solid var(--ink);border-radius:12px;background:transparent;color:var(--ink);font:700 16px/1.2 Montserrat,sans-serif;cursor:pointer}.esc [aria-pressed=true]{background:var(--ink);color:#fff}
+.esc.dois{grid-template-columns:1fr 1fr}

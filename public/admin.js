@@ -1,6 +1,6 @@
 const $ = i => document.getElementById(i), av = t => { $('av').textContent = t; };
 const C = [['nome', 'Nome'], ['nasc', 'Nascimento'], ['fone', 'WhatsApp'], ['resp', 'Responsável'], ['resp_fone', 'WhatsApp do responsável'], ['aut', 'Responsável autorizou'], ['emerg', 'Contato de emergência'], ['emerg_fone', 'Telefone de emergência'], ['saude', 'Saúde'], ['escolha', 'Forma de pagamento'], ['status', 'Situação']];
-const FORMAS = { '': 'não informado', pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
+const FORMAS = { '': 'não informado', online: 'Pix ou cartão', pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
 const falta = r => r.status === 'Devolvido' ? 'Pagamento devolvido' : r.escolha === 'dinheiro' ? 'Vai pagar em dinheiro' : (r.avisou ? 'Avisou que pagou, confira' : 'Falta pagar') + (r.escolha ? ', ' + FORMAS[r.escolha] : '');
 const nz = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const idade = n => 2027 - n.slice(0, 4) - (n.slice(5, 7) + n.slice(8) > '0206' ? 1 : 0), br = n => n.split('-').reverse().join('/');
@@ -15,7 +15,7 @@ const fora = () => { esconde(); rows = []; $('lista').replaceChildren(); $('app'
 const carregaSite = async () => {
   site = await api('ajustes'); for (const k of ['preco', 'parcelas', 'quando', 'onde', 'musica', 'youtube']) $('s-' + k).value = site[k];
   $('s-abertas').value = site.abertas ? 'sim' : 'nao'; mostraErro(); $('tquando').textContent = site.quando;
-  $('mpconta').textContent = site.mp ? 'Conectado: ' + site.mp + '. ' + (site.cartao ? 'Pix e cartão dentro do site.' : 'Falta a Public Key para o cartão ficar dentro do site.') : 'Não conectado. Não precisa dele se a equipe confere os pagamentos.';
+  $('mpconta').textContent = site.mp ? 'Conectado: ' + site.mp + '. ' + 'Para trocar, cole outro token.' : 'Não conectado. Não precisa dele se a equipe confere os pagamentos.';
 };
 const carregaPag = async () => { const p = await api('pagamento'); for (const k of ['modo', 'pix', 'nome', 'cidade', 'whats', 'cartao']) $('g-' + k).value = p[k]; $('conf').hidden = p.modo !== 'auto'; pronto = !!(p.modo === 'auto' ? site.mp : p.pix || p.cartao); };
 const mostraErro = () => { $('mperro').hidden = !site.erro; if (site.erro) $('mperro').textContent = 'Último erro, ' + new Date(site.erro.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + '. ' + site.erro.texto; };
@@ -24,7 +24,7 @@ $('tab1').onclick = () => aba(1); $('tab2').onclick = () => aba(2);
 const envia = (id, f) => { $(id).onsubmit = async e => { e.preventDefault(); const b = $(id).querySelector('button.f'), m = $(id).querySelector('.msg'); b.disabled = true; m.className = 'msg'; m.textContent = 'Aguarde...'; try { m.textContent = await f(); } catch (x) { m.className = 'msg ruim'; m.textContent = x.message; } b.disabled = false; m.scrollIntoView({ block: 'nearest' }); }; };
 envia('fsite', async () => { const o = Object.fromEntries(['quando', 'onde', 'musica', 'youtube'].map(k => [k, $('s-' + k).value])); await api('ajustes', 'POST', { ...o, preco: +$('s-preco').value, parcelas: +$('s-parcelas').value, abertas: $('s-abertas').value === 'sim' }); await carregaSite(); return 'Site atualizado.'; });
 envia('fpag', async () => { await api('pagamento', 'POST', Object.fromEntries(['modo', 'pix', 'nome', 'cidade', 'whats', 'cartao'].map(k => [k, $('g-' + k).value]))); await carregaPag(); return pronto ? 'Pagamento salvo.' : 'Salvo, mas ainda falta a chave Pix.'; });
-envia('fmp', async () => { const d = await api('mercadopago', 'POST', { token: $('token').value, publica: $('publica').value }); $('token').value = $('publica').value = ''; await carregaSite(); await carregaPag(); return 'Mercado Pago conectado: ' + d.conta + '. ' + (d.cartao ? 'Pix e cartão dentro do site.' : 'Pix dentro do site. Para o cartão também, cole a Public Key.'); });
+envia('fmp', async () => { const d = await api('mercadopago', 'POST', { token: $('token').value }); $('token').value = ''; await carregaSite(); await carregaPag(); return 'Mercado Pago conectado: ' + d.conta + '. Pix e cartão agora confirmam sozinhos.'; });
 envia('fsenha', async () => { await api('senha', 'POST', { atual: $('atual').value, nova: $('nova').value }); $('fsenha').reset(); return 'Senha trocada.'; });
 const carrega = async () => { const d = await api('inscritos'); preco = d.preco; rows = d.inscritos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); $('login').hidden = true; $('app').hidden = false; pinta(); };
 const visiveis = () => { const q = nz($('busca').value), d = q.replace(/\D/g, ''), f = $('filtro').value; return rows.filter(r => !(f === 'pago' && r.status !== 'Pago' || f === 'falta' && r.status === 'Pago' || f === 'dinheiro' && !(r.status === 'Pendente' && r.escolha === 'dinheiro') || f === 'avisou' && !(r.status === 'Pendente' && r.avisou) || f === 'menor' && idade(r.nasc) >= 18) && (!q || nz(r.nome).includes(q) || d.length > 2 && r.fone.replace(/\D/g, '').includes(d))); };

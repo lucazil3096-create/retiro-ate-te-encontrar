@@ -11,7 +11,7 @@ const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027',
 const PAG = { modo: 'manual', pix: '', nome: '', cidade: '', cartao: '', whats: '' };
 const preco = env => env.cfg.preco;
 // Como a pessoa vai pagar.
-const ESCOLHAS = { pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
+const ESCOLHAS = { online: 'Pix ou cartão', pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
 const STATUS = ['Pendente', 'Pago', 'Devolvido'];
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -137,24 +137,6 @@ async function linkDe(env, r, origem) {
   if (env.seg.erro) await env.DB.prepare("DELETE FROM ajustes WHERE chave='erro'").run();
   return p.init_point;
 }
-// Pix e cartão são pagos na página do Mercado Pago. O cartão fica no site só se houver Public Key.
-const prontoDe = async (env, r, origem, pagina) => ({ link: r.escolha === 'cartao' && env.seg.mp?.publica && !pagina ? null : await linkDe(env, r, origem) });
-// Cartão digitado no formulário do próprio Mercado Pago. Aqui só chega um token de uso único, nunca o número.
-const RECUSA = { cc_rejected_insufficient_amount: 'O cartão não tem limite suficiente.', cc_rejected_bad_filled_security_code: 'Confira o código de segurança do cartão.', cc_rejected_bad_filled_date: 'Confira a validade do cartão.', cc_rejected_bad_filled_card_number: 'Confira o número do cartão.', cc_rejected_bad_filled_other: 'Confira os dados do cartão.', cc_rejected_call_for_authorize: 'O banco pediu autorização. Ligue para ele, libere a compra e tente de novo.', cc_rejected_card_disabled: 'Este cartão precisa ser ativado no banco.', cc_rejected_duplicated_payment: 'Este pagamento já foi feito há pouco. Espere um minuto antes de tentar de novo.', cc_rejected_max_attempts: 'Muitas tentativas com este cartão. Use outro.', cc_rejected_invalid_installments: 'Este cartão não aceita esse número de parcelas.' };
-async function pagaCartao(env, r, b, origem) {
-  if (env.VERCEL_PROJECT_PRODUCTION_URL) origem = 'https://' + env.VERCEL_PROJECT_PRODUCTION_URL;
-  const token = txt(b.token, 100), metodo = txt(b.payment_method_id, 40), n = Math.round(+b.installments), email = txt(b.payer?.email, 120), doc = b.payer?.identification || {};
-  if (!/^[\w-]{10,}$/.test(token) || !/^\w+$/.test(metodo) || !(n >= 1 && n <= env.cfg.parcelas) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Erro('Confira os dados do cartão.');
-  const p = await mp(env, '/v1/payments', { method: 'POST', headers: { 'x-idempotency-key': token }, body: JSON.stringify({
-    transaction_amount: r.valor, token, installments: n, payment_method_id: metodo, ...(b.issuer_id ? { issuer_id: txt(String(b.issuer_id), 20) } : {}),
-    description: 'Inscrição no retiro Até Te Encontrar', external_reference: r.id, notification_url: origem + '/api/mp/aviso',
-    payer: { email, ...(doc.number ? { identification: { type: txt(doc.type, 10), number: txt(String(doc.number), 20) } } : {}) },
-  }) });
-  await aplica(env, p);
-  if (p.status === 'approved') return { status: 'Pago' };
-  if (['in_process', 'pending', 'authorized'].includes(p.status)) return { status: 'Analise' };
-  throw new Erro(RECUSA[p.status_detail] || 'O cartão foi recusado. Tente outro cartão ou pague com Pix.', 402);
-}
 const nomeForma = p => p.payment_method_id === 'pix' ? 'Pix' : p.payment_type_id === 'credit_card' ? 'Cartão ' + (p.installments || 1) + 'x' : p.payment_type_id === 'debit_card' ? 'Cartão de débito' : 'Mercado Pago';
 // p sempre vem da API do Mercado Pago, nunca do navegador ou do aviso.
 async function aplica(env, p) {
@@ -209,19 +191,15 @@ async function admin(req, env, url, rota) {
   }
   if (rota === 'sair' && met === 'POST') return json({ ok: true }, 200, { 'set-cookie': cookie('', 0) });
   if (!await logado(env, req)) throw new Erro('Entre com a senha.', 401);
-  if (rota === 'ajustes' && met === 'GET') return json({ ...env.cfg, cartao: !!env.seg.mp?.publica, mp: env.seg.mp ? env.seg.mp.conta : env.MP_ACCESS_TOKEN ? 'configurado na Vercel' : null, erro: env.seg.erro || null });
+  if (rota === 'ajustes' && met === 'GET') return json({ ...env.cfg, mp: env.seg.mp ? env.seg.mp.conta : env.MP_ACCESS_TOKEN ? 'configurado na Vercel' : null, erro: env.seg.erro || null });
   if (rota === 'ajustes' && met === 'POST') { await grava(env, 'site', validaSite(await corpo(req))); return json({ ok: true }); }
   if (rota === 'pagamento' && met === 'GET') return json(env.pag);
   if (rota === 'pagamento' && met === 'POST') { const p = validaPag(await corpo(req), env); await grava(env, 'pag', p); return json(p); }
   if (rota === 'mercadopago' && met === 'POST') {
-    // Aceita as duas chaves em qualquer ordem: o formato diz qual é qual.
-    const b = await corpo(req), cru = [b.token, b.publica].map(v => String(v || '').slice(0, 1000).replace(/\s+/g, '')).filter(Boolean), PUB = /^(APP_USR|TEST)-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-    if (!cru.length) throw new Erro('O campo está vazio. Cole as chaves e toque em Conectar.');
-    const publica = cru.find(v => PUB.test(v)) || env.seg.mp?.publica || '', token = cru.find(v => !PUB.test(v)) || '';
-    if (!token) {
-      if (!env.seg.mp?.token) throw new Erro('Essa é a Public Key. Falta a outra, a Access Token, que é mais comprida.');
-      await grava(env, 'mp', { ...env.seg.mp, publica }); return json({ conta: env.seg.mp.conta, cartao: true });
-    }
+    const b = await corpo(req), cru = [b.token].map(v => String(v || '').slice(0, 1000).replace(/\s+/g, '')).filter(Boolean), PUB = /^(APP_USR|TEST)-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+    if (!cru.length) throw new Erro('O campo está vazio. Cole o Access Token e toque em Conectar.');
+    const token = cru[0];
+    if (PUB.test(token)) throw new Erro('Essa é a Public Key. Copie a outra, a Access Token, que é mais comprida.');
     if (!/^[A-Za-z0-9_-]{20,}$/.test(token)) throw new Erro('Isso não parece um Access Token. Ele começa com APP_USR e é bem comprido.');
     const le = c => fetch((env.MP_API || 'https://api.mercadopago.com') + c, { headers: { authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(15000) }).catch(() => null);
     const t = await le('/users/me'); let conta = '';
@@ -233,10 +211,10 @@ async function admin(req, env, url, rota) {
       if (!p?.ok) { console.error('Token recusado', t?.status, p?.status); throw new Erro('O Mercado Pago recusou este token (código ' + (p?.status || t?.status) + '). Confira se as credenciais de produção foram ativadas e copie de novo.'); }
       conta = 'conta ' + (/-(\d+)$/.exec(token)?.[1] || 'conectada');
     }
-    await grava(env, 'mp', { token, conta, publica }); await grava(env, 'pag', { ...env.pag, modo: 'auto' });
+    await grava(env, 'mp', { token, conta }); await grava(env, 'pag', { ...env.pag, modo: 'auto' });
     // Links já criados pertencem à conta anterior.
     await env.DB.prepare("UPDATE inscritos SET link=NULL, pix=NULL WHERE status='Pendente'").run();
-    return json({ conta, cartao: !!publica });
+    return json({ conta });
   }
   if (rota === 'senha' && met === 'POST') { const b = await corpo(req); await limita(env, req, 'login', 8, 15); if (!await confereSenha(env, b.atual)) throw new Erro('A senha atual está errada.', 400); await criaSenha(env, b.nova); return sessao(); }
   if (rota === 'inscritos' && met === 'GET')
@@ -277,38 +255,31 @@ async function api(req, env, url) {
     const b = await corpo(req), f = ficha(b); await limita(env, req, 'ficha', 40, 60);
     let r = await env.DB.prepare('SELECT * FROM inscritos WHERE nome=? COLLATE NOCASE AND nasc=? AND fone=?').bind(f.nome, f.nasc, f.fone).first();
     if (r?.status === 'Pago') throw new Erro('Já existe uma inscrição paga com esses dados.', 409);
-    if (r) { if (r.escolha !== f.escolha) r.link = null; r.escolha = f.escolha; await env.DB.prepare(`UPDATE inscritos SET ${COLS.map(c => c + '=?')}, link=? WHERE id=?`).bind(...COLS.map(c => f[c]), r.link, r.id).run(); }
+    if (r) { r.escolha = f.escolha; await env.DB.prepare(`UPDATE inscritos SET ${COLS.map(c => c + '=?')}, link=? WHERE id=?`).bind(...COLS.map(c => f[c]), r.link, r.id).run(); }
     else {
       r = { id: crypto.randomUUID(), valor: preco(env), escolha: f.escolha };
       await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,${COLS}) VALUES (?,?,?,${COLS.map(() => '?')})`).bind(r.id, Date.now(), r.valor, ...COLS.map(c => f[c])).run();
     }
-    let link = null; if (env.pag.modo === 'auto' && f.escolha !== 'dinheiro') try { r.nome = f.nome; link = (await prontoDe(env, r, url.origin)).link; } catch (e) { console.error(e.message); }
+    let link = null; if (env.pag.modo === 'auto' && f.escolha !== 'dinheiro') try { r.nome = f.nome; link = await linkDe(env, r, url.origin); } catch (e) { console.error(e.message); }
     return json({ id: r.id, link }, 201);
   }
-  const m = /^inscricao\/([0-9a-f-]{36})(\/escolher|\/avisar|\/cartao)?$/.exec(rota);
+  const m = /^inscricao\/([0-9a-f-]{36})(\/escolher|\/avisar)?$/.exec(rota);
   if (m) {
     let r = await pega(env, m[1]); if (!r) throw new Erro('Inscrição não encontrada.', 404);
     if (m[2] === '/avisar' && met === 'POST') { await env.DB.prepare("UPDATE inscritos SET avisou=? WHERE id=? AND status='Pendente' AND avisou IS NULL").bind(Date.now(), r.id).run(); return json({ ok: true }); }
-    if (m[2] === '/cartao' && met === 'POST') {
-      if (r.status === 'Pago') throw new Erro('Esta inscrição já está paga.', 409);
-      if (env.pag.modo !== 'auto') throw new Erro('O pagamento com cartão não está ligado.', 409);
-      const b = await corpo(req); await limita(env, req, 'cartao', 10, 60);
-      if (r.escolha !== 'cartao') await env.DB.prepare("UPDATE inscritos SET escolha='cartao' WHERE id=?").bind(r.id).run();
-      return json(await pagaCartao(env, r, b, url.origin));
-    }
     if (m[2] === '/escolher' && met === 'POST') {
       if (r.status === 'Pago') throw new Erro('Esta inscrição já está paga.', 409);
-      const cb = await corpo(req), e = cb.escolha; if (!Object.hasOwn(ESCOLHAS, e)) throw new Erro('Escolha a forma de pagamento.');
-      if (e !== r.escolha) { r.escolha = e; r.link = null; await env.DB.prepare('UPDATE inscritos SET escolha=?, link=NULL WHERE id=?').bind(e, r.id).run(); }
-      return json(env.pag.modo === 'auto' && e !== 'dinheiro' ? await prontoDe(env, r, url.origin, cb.pagina === true) : { link: null });
+      const e = (await corpo(req)).escolha; if (!Object.hasOwn(ESCOLHAS, e)) throw new Erro('Escolha a forma de pagamento.');
+      if (e !== r.escolha) { r.escolha = e; await env.DB.prepare('UPDATE inscritos SET escolha=? WHERE id=?').bind(e, r.id).run(); }
+      return json({ link: env.pag.modo === 'auto' && e !== 'dinheiro' ? await linkDe(env, r, url.origin) : null });
     }
     if (!m[2] && met === 'GET') {
-      if (r.status === 'Pendente' && (r.link || r.escolha === 'cartao') && env.MP_ACCESS_TOKEN && Date.now() - r.conferido > 8000) {
+      if (r.status === 'Pendente' && r.link && env.MP_ACCESS_TOKEN && Date.now() - r.conferido > 8000) {
         await env.DB.prepare('UPDATE inscritos SET conferido=? WHERE id=?').bind(Date.now(), r.id).run();
         try { await confere(env, r.id); r = await pega(env, r.id); } catch {}
       }
       const d = { nome: r.nome.split(' ')[0], status: r.status, valor: r.valor };
-      if (r.status === 'Pendente') { const p = env.pag; d.modo = p.modo; d.escolha = r.escolha; if (p.modo === 'auto') { d.publica = env.seg.mp?.publica || null; d.parcelas = env.cfg.parcelas; } if (p.modo === 'manual') Object.assign(d, { avisou: !!r.avisou, pix: p.pix ? codigoPix({ chave: p.pix, nome: p.nome, cidade: p.cidade, valor: r.valor, id: idPix(r) }) : null, recebe: p.nome, cartao: p.cartao || null, whats: p.whats || null, inscrito: r.nome }); }
+      if (r.status === 'Pendente') { const p = env.pag; d.modo = p.modo; d.escolha = r.escolha; if (p.modo === 'manual') Object.assign(d, { avisou: !!r.avisou, pix: p.pix ? codigoPix({ chave: p.pix, nome: p.nome, cidade: p.cidade, valor: r.valor, id: idPix(r) }) : null, recebe: p.nome, cartao: p.cartao || null, whats: p.whats || null, inscrito: r.nome }); }
       return json(d);
     }
   }
