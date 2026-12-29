@@ -8,7 +8,8 @@ const api = async (rota, method = 'GET', b) => {
   let r; try { r = await fetch('/api/admin/' + rota, { method, headers: b ? { 'content-type': 'application/json' } : {}, body: b && JSON.stringify(b) }); } catch { throw Error('Sem conexão. Confira a internet.'); }
   const d = await r.json().catch(() => ({})); if (r.status === 401 && rota !== 'entrar') fora(); if (!r.ok) throw Error(d.erro || 'Algo deu errado.'); return d;
 };
-const fora = () => { rows = []; $('lista').replaceChildren(); $('app').hidden = true; $('ed').hidden = true; $('login').hidden = false; };
+const esconde = () => { for (const b of document.querySelectorAll('.ver[aria-pressed=true]')) b.click(); };
+const fora = () => { esconde(); rows = []; $('lista').replaceChildren(); $('app').hidden = true; $('ed').hidden = true; $('login').hidden = false; };
 const carregaSite = async () => {
   site = await api('ajustes'); for (const k of ['preco', 'parcelas', 'quando', 'onde', 'musica', 'youtube']) $('s-' + k).value = site[k];
   $('s-abertas').value = site.abertas ? 'sim' : 'nao'; $('tquando').textContent = site.quando;
@@ -50,7 +51,8 @@ $('ed').onsubmit = async e => { e.preventDefault(); const o = Object.fromEntries
 $('del').onclick = async () => { if (!conf) { conf = true; $('del').textContent = edit.status === 'Pago' ? 'Já pagou. Toque de novo para excluir' : 'Toque de novo para excluir'; return; } try { await api('inscritos/' + edit.id, 'DELETE'); $('ed').hidden = true; await carrega(); av('Inscrição excluída.'); } catch (x) { av(x.message); } };
 $('conf').onclick = async () => { $('conf').disabled = true; av('Conferindo no Mercado Pago...'); try { const v = Math.ceil(conta().pe / 10); for (let i = 0; i < v; i++) await api('conferir', 'POST'); await carrega(); av(v ? 'Pagamentos conferidos.' : 'Nenhum pagamento pendente.'); } catch (x) { av(x.message); } $('conf').disabled = false; };
 $('busca').oninput = pinta; $('filtro').onchange = pinta;
-$('login').onsubmit = async e => { e.preventDefault(); $('lerro').textContent = ''; $('lbt').disabled = true; try { await api('entrar', 'POST', { senha: $('senha').value.trim() }); $('senha').value = ''; await carrega(); await carregaSite(); aba(site.mp ? 1 : 2); } catch (x) { $('lerro').textContent = x.message; } $('lbt').disabled = false; };
+$('login').onsubmit = async e => { e.preventDefault(); $('lerro').textContent = ''; $('lbt').disabled = true; try { await api('entrar', 'POST', { senha: $('senha').value.trim() }); $('senha').value = ''; esconde(); await carrega(); await carregaSite(); aba(site.mp ? 1 : 2); } catch (x) { $('lerro').textContent = x.message; } $('lbt').disabled = false; };
+for (const b of document.querySelectorAll('.ver')) b.onclick = () => { const i = $(b.getAttribute('aria-controls')), v = i.type === 'password'; i.type = v ? 'text' : 'password'; b.textContent = v ? 'Esconder senha' : 'Mostrar senha'; b.setAttribute('aria-pressed', v); };
 $('sair').onclick = async () => { try { await api('sair', 'POST'); fora(); } catch (x) { av(x.message); } };
 const cel = s => { s = String(s ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
 $('csv').onclick = () => { const u = URL.createObjectURL(new Blob(['\ufeff' + [[...C.map(c => c[1]), 'Forma de pagamento'], ...rows.map(r => [...C.map(([k]) => k === 'nasc' ? br(r.nasc) : k === 'aut' ? (r.aut ? 'sim' : 'não') : r[k]), r.forma])].map(l => l.map(cel).join(';')).join('\r\n')], { type: 'text/csv' })), a = el('a'); a.href = u; a.download = 'inscritos-retiro.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
