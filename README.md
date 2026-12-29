@@ -37,7 +37,7 @@ Faça uma inscrição de verdade com Pix, veja se ela aparece como paga em `/adm
 
 ## Música tema
 
-Coloque o arquivo em `public/musica.mp3` (até 25 MB) e o botão de ouvir aparece na ficha. Use só música que vocês tenham direito de publicar.
+Em `public/inscricao.js`, cole o link do YouTube em `YOUTUBE`. Ou coloque o arquivo em `public/musica.mp3` (até 25 MB), só se vocês tiverem direito de publicar a música. Sem nenhum dos dois, o tocador não aparece. No celular o som só começa depois de um toque.
 
 ## Testar no computador
 

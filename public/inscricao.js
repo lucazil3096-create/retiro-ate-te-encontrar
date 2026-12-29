@@ -30,11 +30,29 @@ $('f').addEventListener('submit', async e => {
   } catch { livre(true); mostra('Não foi possível enviar. Confira a internet e tente de novo.'); }
 });
 
-// Música tema: o botão aparece quando existe o arquivo public/musica.mp3.
+// ---------- Música tema ----------
+// Cole o link do YouTube aqui, ou deixe vazio e coloque o arquivo em public/musica.mp3.
+const YOUTUBE = '';
+const MUSICA = 'Música tema do retiro';
 (async () => {
+  $('mnome').textContent = MUSICA;
+  const icone = toca => { $('ic').setAttribute('d', toca ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'); $('som').setAttribute('aria-label', toca ? 'Pausar a música tema' : 'Tocar a música tema'); };
+  const yt = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/.exec(YOUTUBE);
+  if (yt) {
+    $('barra').hidden = true; $('toca').hidden = false;
+    $('som').onclick = () => {
+      if ($('video').firstChild) { $('video').replaceChildren(); return icone(false); }
+      const f = document.createElement('iframe'); f.title = MUSICA; f.allow = 'autoplay; encrypted-media'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+      f.src = 'https://www.youtube-nocookie.com/embed/' + yt[1] + '?autoplay=1&playsinline=1&rel=0'; $('video').append(f); icone(true);
+    };
+    return;
+  }
   try { const r = await fetch('musica.mp3', { method: 'HEAD' }); if (!r.ok || !(r.headers.get('content-type') || '').startsWith('audio')) return; } catch { return; }
-  const a = new Audio(); a.preload = 'none'; a.loop = true; a.src = 'musica.mp3';
-  const b = $('som'), pinta = () => { b.textContent = a.paused ? 'Ouvir a música do retiro' : 'Pausar a música'; b.setAttribute('aria-pressed', !a.paused); };
-  a.onplay = a.onpause = pinta; b.hidden = false;
-  b.onclick = () => { if (a.paused) a.play().catch(() => { b.textContent = 'Não foi possível tocar'; }); else a.pause(); };
+  const a = new Audio('musica.mp3'); a.loop = true; $('toca').hidden = false;
+  a.onplay = () => icone(true); a.onpause = () => icone(false); a.ontimeupdate = () => { if (a.duration) $('barra').value = a.currentTime / a.duration; };
+  // O celular só libera som depois de um toque: tenta ao abrir e, se for bloqueado, começa no primeiro toque.
+  const primeiro = e => { solta(); if (!e.target.closest('#som')) a.play().catch(() => {}); }, solta = () => removeEventListener('click', primeiro);
+  addEventListener('click', primeiro);
+  $('som').onclick = () => { solta(); if (a.paused) a.play().catch(() => { $('mnome').textContent = 'Não foi possível tocar'; }); else a.pause(); };
+  a.play().then(solta).catch(() => {});
 })();

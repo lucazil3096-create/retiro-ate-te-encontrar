@@ -31,3 +31,9 @@ fieldset{border:0;margin:0;padding:0}
 .bt.zap{background:var(--or);border-color:var(--or)}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:500 15px/1.5 Montserrat,sans-serif;background:var(--field);border-radius:10px;padding:16px;user-select:all}
 .nota{margin-top:10px}.topo{margin-top:24px}
+.toca{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:24px;padding:12px;background:var(--ink);color:#fff;border-radius:14px}
+.toca button{width:52px;height:52px;padding:0;border:0;border-radius:50%;background:var(--or);cursor:pointer;display:grid;place-items:center}
+.toca svg{width:24px;height:24px;fill:#fff}
+.toca progress{display:block;width:100%;height:5px;margin-top:8px;appearance:none;border:0;border-radius:3px;background:#5a4d45;overflow:hidden}
+.toca progress::-webkit-progress-bar{background:#5a4d45}.toca progress::-webkit-progress-value{background:#f0a066}.toca progress::-moz-progress-bar{background:#f0a066}
+#video{grid-column:1/-1}#video:empty{display:none}#video iframe{display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0;border-radius:8px}
