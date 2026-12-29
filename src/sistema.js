@@ -37,6 +37,8 @@ const prepara = env => tabelas ??= env.DB.batch([
 async function carregaAjustes(env) {
   const o = {}; for (const l of (await env.DB.prepare('SELECT chave, valor FROM ajustes').all()).results) try { o[l.chave] = JSON.parse(l.valor); } catch {}
   if (o.senha && ANTIGAS.includes(o.senha.sal)) delete o.senha;
+  // Uma vez só: os links antigos aceitavam só a forma escolhida e pediam login.
+  if (!o.links2) { await env.DB.prepare("UPDATE inscritos SET link=NULL, pix=NULL WHERE status='Pendente'").run(); await grava(env, 'links2', true); }
   env.cfg = { ...PADRAO, ...o.site }; env.pag = { ...PAG, ...o.pag }; env.seg = o; env.MP_ACCESS_TOKEN = o.mp?.token || env.MP_ACCESS_TOKEN;
   // Com o Mercado Pago conectado e nenhuma chave Pix ou link próprio, só o automático faz sentido.
   if (env.MP_ACCESS_TOKEN && !env.pag.pix && !env.pag.cartao) env.pag.modo = 'auto';
@@ -127,32 +129,16 @@ async function linkDe(env, r, origem) {
     external_reference: r.id,
     notification_url: origem + '/api/mp/aviso',
     back_urls: { success: volta, pending: volta, failure: volta }, auto_return: 'approved',
-    // Só a forma escolhida. Boleto fica sempre fora, porque demora para confirmar.
-    payment_methods: { installments: Math.min(12, Math.max(1, env.cfg.parcelas)), excluded_payment_types: (r.escolha === 'pix' ? ['ticket', 'credit_card', 'debit_card', 'prepaid_card'] : r.escolha === 'cartao' ? ['ticket', 'bank_transfer'] : ['ticket']).map(id => ({ id })) },
+    // Todas as formas ficam abertas, para a página não pedir login. Só o boleto sai, porque demora para confirmar.
+    payment_methods: { installments: env.cfg.parcelas, excluded_payment_types: [{ id: 'ticket' }] },
   }) });
   if (!/^https:\/\//.test(p.init_point || '')) throw new Erro('O Mercado Pago não devolveu o link.', 502);
   await env.DB.prepare('UPDATE inscritos SET link=? WHERE id=?').bind(p.init_point, r.id).run();
+  if (env.seg.erro) await env.DB.prepare("DELETE FROM ajustes WHERE chave='erro'").run();
   return p.init_point;
 }
-// Pix gerado pela API, para pagar dentro do próprio site. O código vale 24 horas e é reaproveitado.
-async function pixDe(env, r, origem) {
-  if (r.pix && r.pix_expira > Date.now() + 6e5) return r.pix;
-  if (env.VERCEL_PROJECT_PRODUCTION_URL) origem = 'https://' + env.VERCEL_PROJECT_PRODUCTION_URL;
-  const fim = Date.now() + 864e5, p = await mp(env, '/v1/payments', { method: 'POST', headers: { 'x-idempotency-key': crypto.randomUUID() }, body: JSON.stringify({
-    transaction_amount: r.valor, payment_method_id: 'pix', description: 'Inscrição no retiro Até Te Encontrar', external_reference: r.id,
-    notification_url: origem + '/api/mp/aviso', date_of_expiration: new Date(fim).toISOString().replace('Z', '+00:00'),
-    // A API exige um e-mail de quem paga, e a ficha não pede. Este só identifica a inscrição.
-    payer: { email: 'inscrito.' + r.id.slice(0, 8) + '@' + new URL(origem).hostname, first_name: r.nome.split(' ')[0], last_name: r.nome.split(' ').slice(1).join(' ') || r.nome },
-  }) });
-  const codigo = p.point_of_interaction?.transaction_data?.qr_code;
-  if (!codigo) throw new Erro('O Mercado Pago não devolveu o Pix. Tente de novo.', 502);
-  r.pix = codigo; r.pix_expira = fim;
-  await env.DB.prepare('UPDATE inscritos SET pix=?, pix_expira=? WHERE id=?').bind(codigo, fim, r.id).run();
-  if (env.seg.erro) await env.DB.prepare("DELETE FROM ajustes WHERE chave='erro'").run();
-  return codigo;
-}
-// Deixa pronto o pagamento da forma escolhida: código Pix no site ou link do cartão.
-const prontoDe = async (env, r, origem, pagina) => r.escolha === 'pix' ? { pix: await pixDe(env, r, origem), link: null } : { link: env.seg.mp?.publica && !pagina ? null : await linkDe(env, r, origem) };
+// Pix e cartão são pagos na página do Mercado Pago. O cartão fica no site só se houver Public Key.
+const prontoDe = async (env, r, origem, pagina) => ({ link: r.escolha === 'cartao' && env.seg.mp?.publica && !pagina ? null : await linkDe(env, r, origem) });
 // Cartão digitado no formulário do próprio Mercado Pago. Aqui só chega um token de uso único, nunca o número.
 const RECUSA = { cc_rejected_insufficient_amount: 'O cartão não tem limite suficiente.', cc_rejected_bad_filled_security_code: 'Confira o código de segurança do cartão.', cc_rejected_bad_filled_date: 'Confira a validade do cartão.', cc_rejected_bad_filled_card_number: 'Confira o número do cartão.', cc_rejected_bad_filled_other: 'Confira os dados do cartão.', cc_rejected_call_for_authorize: 'O banco pediu autorização. Ligue para ele, libere a compra e tente de novo.', cc_rejected_card_disabled: 'Este cartão precisa ser ativado no banco.', cc_rejected_duplicated_payment: 'Este pagamento já foi feito há pouco. Espere um minuto antes de tentar de novo.', cc_rejected_max_attempts: 'Muitas tentativas com este cartão. Use outro.', cc_rejected_invalid_installments: 'Este cartão não aceita esse número de parcelas.' };
 async function pagaCartao(env, r, b, origem) {
@@ -285,7 +271,7 @@ async function api(req, env, url) {
   const rota = url.pathname.slice(5), met = req.method;
   await prepara(env); await carregaAjustes(env);
   if (rota.startsWith('admin/')) return admin(req, env, url, rota.slice(6));
-  if (rota === 'site' && met === 'GET') return json({ ...env.cfg, online: env.pag.modo === 'auto', ultimoErro: env.seg.erro ? env.seg.erro.texto.slice(0, 300) : null });
+  if (rota === 'site' && met === 'GET') return json({ ...env.cfg, online: env.pag.modo === 'auto' });
   if (rota === 'inscricao' && met === 'POST') {
     if (!env.cfg.abertas) throw new Erro('As inscrições estão fechadas.', 403);
     const b = await corpo(req), f = ficha(b); await limita(env, req, 'ficha', 40, 60);
@@ -317,12 +303,12 @@ async function api(req, env, url) {
       return json(env.pag.modo === 'auto' && e !== 'dinheiro' ? await prontoDe(env, r, url.origin, cb.pagina === true) : { link: null });
     }
     if (!m[2] && met === 'GET') {
-      if (r.status === 'Pendente' && (r.link || r.pix || r.escolha === 'cartao') && env.MP_ACCESS_TOKEN && Date.now() - r.conferido > 8000) {
+      if (r.status === 'Pendente' && (r.link || r.escolha === 'cartao') && env.MP_ACCESS_TOKEN && Date.now() - r.conferido > 8000) {
         await env.DB.prepare('UPDATE inscritos SET conferido=? WHERE id=?').bind(Date.now(), r.id).run();
         try { await confere(env, r.id); r = await pega(env, r.id); } catch {}
       }
       const d = { nome: r.nome.split(' ')[0], status: r.status, valor: r.valor };
-      if (r.status === 'Pendente') { const p = env.pag; d.modo = p.modo; d.escolha = r.escolha; if (p.modo === 'auto') { d.publica = env.seg.mp?.publica || null; d.parcelas = env.cfg.parcelas; } if (p.modo === 'auto') d.pix = r.pix && r.pix_expira > Date.now() + 6e5 ? r.pix : null; if (p.modo === 'manual') Object.assign(d, { avisou: !!r.avisou, pix: p.pix ? codigoPix({ chave: p.pix, nome: p.nome, cidade: p.cidade, valor: r.valor, id: idPix(r) }) : null, recebe: p.nome, cartao: p.cartao || null, whats: p.whats || null, inscrito: r.nome }); }
+      if (r.status === 'Pendente') { const p = env.pag; d.modo = p.modo; d.escolha = r.escolha; if (p.modo === 'auto') { d.publica = env.seg.mp?.publica || null; d.parcelas = env.cfg.parcelas; } if (p.modo === 'manual') Object.assign(d, { avisou: !!r.avisou, pix: p.pix ? codigoPix({ chave: p.pix, nome: p.nome, cidade: p.cidade, valor: r.valor, id: idPix(r) }) : null, recebe: p.nome, cartao: p.cartao || null, whats: p.whats || null, inscrito: r.nome }); }
       return json(d);
     }
   }

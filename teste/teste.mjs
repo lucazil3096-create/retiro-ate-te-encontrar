@@ -57,15 +57,14 @@ try {
   await zera();
   assert.equal((await c('inscricao', 'POST', { ...F, aut: false })).s, 400);
   assert.equal((await c('inscricao', 'POST', { ...F, nasc: '2010-02-31' })).s, 400);
-  const a = await c('inscricao', 'POST', F); assert.equal(a.s, 201); assert.equal(a.d.link, null); const id = a.d.id; assert.equal((await c('inscricao/' + id)).d.pix, 'PIXCODIGO1');
-  assert.equal(pixs[0].transaction_amount, 150); assert.equal(pixs[0].external_reference, id); assert.equal(pixs[0].payment_method_id, 'pix'); assert.match(pixs[0].payer.email, /^inscrito\.[0-9a-f]{8}@[\w.-]+$/); assert.match(pixs[0].date_of_expiration, /\.\d{3}\+00:00$/);
-  assert.equal((await c('inscricao', 'POST', F)).d.id, id, 'repetir a ficha não duplica'); assert.equal(pixs.length, 1);
+  const a = await c('inscricao', 'POST', F); assert.equal(a.s, 201); assert.match(a.d.link, /^https:/); const id = a.d.id;
+  assert.equal(prefs[0].items[0].unit_price, 150); assert.equal(prefs[0].external_reference, id); assert.deepEqual(prefs[0].payment_methods.excluded_payment_types, [{ id: 'ticket' }], 'nenhuma forma escondida');
+  assert.equal((await c('inscricao', 'POST', F)).d.id, id, 'repetir a ficha não duplica'); assert.equal(prefs.length, 1);
   const st = async i => (await c('inscricao/' + i)).d.status;
   paga(1, id, { transaction_amount: 1 }); await aviso(1); assert.equal(await st(id), 'Pendente', 'valor menor não vale');
   assert.equal((await aviso(999)).s, 200); assert.equal(await st(id), 'Pendente', 'aviso falso não vale');
   delete pags[1]; paga(2, id); await aviso(2); assert.equal(await st(id), 'Pago');
   assert.equal((await c('inscricao', 'POST', F)).s, 409); assert.equal((await c(`inscricao/${id}/escolher`, 'POST', { escolha: 'pix' })).s, 409);
-  semChave = true; const sk = await c('inscricao', 'POST', { ...F, nome: 'Sem Chave' }); assert.equal(sk.s, 201); assert.match((await c(`inscricao/${sk.d.id}/escolher`, 'POST', { escolha: 'pix' })).d.erro, /liberado/); semChave = false; assert.match((await c(`inscricao/${sk.d.id}/escolher`, 'POST', { escolha: 'pix' })).d.pix, /^PIXCODIGO/); await (await import('../src/banco.js')).DB.prepare('DELETE FROM inscritos WHERE id=?').bind(sk.d.id).run();
   // ---- cartão dentro do site ----
   assert.equal((await c('admin/mercadopago', 'POST', { token: PK }, { cookie: globalThis.ckA })).d.cartao, true); const DB = (await import('../src/banco.js')).DB;
   const cc = await c('inscricao', 'POST', { ...F, nome: 'Paga Cartão', escolha: 'cartao' }); assert.equal(cc.d.link, null); assert.equal((await c('inscricao/' + cc.d.id)).d.publica, PK);
@@ -77,7 +76,7 @@ try {
   // ---- dinheiro e troca de forma ----
   assert.equal((await c('inscricao', 'POST', { ...F, nome: 'Sem Forma', escolha: '' })).s, 400);
   const np = prefs.length, dn = await c('inscricao', 'POST', { ...F, nome: 'Paga Dinheiro', escolha: 'dinheiro' }); assert.equal(dn.d.link, null); assert.equal(prefs.length, np); assert.equal((await c('inscricao/' + dn.d.id)).d.escolha, 'dinheiro');
-  assert.match((await c(`inscricao/${dn.d.id}/escolher`, 'POST', { escolha: 'cartao' })).d.link, /^https/); assert.ok(prefs.at(-1).payment_methods.excluded_payment_types.some(p => p.id === 'bank_transfer'));
+  assert.match((await c(`inscricao/${dn.d.id}/escolher`, 'POST', { escolha: 'cartao' })).d.link, /^https/);
   await c(`inscricao/${dn.d.id}/escolher`, 'POST', { escolha: 'dinheiro' }); globalThis.dn = dn.d.id;
   const pub = await c('inscricao/' + id); assert.deepEqual(Object.keys(pub.d).sort(), ['nome', 'status', 'valor']);
   cai = true; assert.equal((await aviso(2)).s, 502, 'pede novo aviso'); const s2 = await c('inscricao', 'POST', { ...F, nome: 'Adulto Teste', nasc: '1990-01-01' }); assert.equal(s2.s, 201); assert.equal(s2.d.link, null); cai = false;

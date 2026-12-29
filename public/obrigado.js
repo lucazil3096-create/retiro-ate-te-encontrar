@@ -32,7 +32,7 @@ const pinta = () => {
   $('manual').hidden = false; $('valor').textContent = $('vdin').textContent = v;
   for (const b of $('esc').children) b.setAttribute('aria-pressed', b.dataset.e === e);
   const din = e === 'dinheiro', pix = e === 'pix', car = e === 'cartao';
-  $('bdin').hidden = !din; const form = auto && car && !!d.publica && !semForm; $('bcard').hidden = !form; if (form) formulario(); $('bauto').hidden = !auto || din || !e || form || pix && !!d.pix; $('pagar').textContent = pix ? 'Gerar código Pix' : 'Pagar com cartão'; $('pauto').textContent = pix ? 'Toque para gerar o código.' : 'O cartão é digitado na página do Mercado Pago. A confirmação aparece aqui sozinha.'; $('espera').hidden = !(auto && pix && d.pix); $('tauto').textContent = pix ? 'Pague com Pix' : 'Pague com cartão';
+  $('bdin').hidden = !din; const form = auto && car && !!d.publica && !semForm; $('bcard').hidden = !form; if (form) formulario(); $('bauto').hidden = !auto || din || !e || form; $('pagar').textContent = 'Ir para o pagamento'; $('pauto').textContent = 'Você paga na página do Mercado Pago. A confirmação aparece aqui sozinha.'; $('tauto').textContent = pix ? 'Pague com Pix' : 'Pague com cartão';
   $('bpix').hidden = !pix || !d.pix; $('bcartao').hidden = auto || !car || !(d.cartao || d.whats);
   $('bzap').hidden = auto || !(pix && d.pix || car && d.cartao);
   if (!auto && (pix && !d.pix || car && !d.cartao && !d.whats)) $('x').textContent = d.nome + ', seus dados estão salvos. A equipe vai falar com você sobre o pagamento.';
@@ -51,10 +51,10 @@ const pinta = () => {
   if (d.whats) $('zap').href = zap(d.whats, 'Olá! Segue o comprovante da inscrição de ' + d.inscrito + ' no retiro Até Te Encontrar (' + v + ').');
   if (d.avisou) avisou();
 };
-// Pix no automático: pede o código ao site, sem sair da página.
+// Abre a página de pagamento do Mercado Pago.
 const gera = async pagina => {
   $('pagar').disabled = true; $('eauto').textContent = '';
-  try { const r = await manda('/escolher', { escolha, pagina: pagina === true || escolha === 'cartao' }); if (r.link) return void (location.href = r.link); atual.pix = r.pix; atual.escolha = escolha; pinta(); }
+  try { const r = await manda('/escolher', { escolha, pagina: pagina === true || escolha === 'cartao' }); if (r.link) return void (location.href = r.link); }
   catch (e) { $('eauto').textContent = e.message || 'Não foi possível gerar o pagamento. Tente de novo.'; }
   $('pagar').disabled = false;
 };
@@ -65,11 +65,11 @@ const ve = async () => {
     if (!r.ok) return diz('Inscrição não encontrada', 'Abra de novo o link que você recebeu ou fale com a equipe.');
     if (d.status === 'Pago') return diz('Inscrição confirmada!', d.nome + ', recebemos seu pagamento. Nos vemos no retiro!');
     if (d.status === 'Devolvido') return diz('Pagamento devolvido', 'Fale com a equipe do retiro.');
-    const novo = !atual; if (novo) escolha = d.escolha; atual = d; $('t').textContent = 'Falta só o pagamento'; pinta(); if (novo && d.modo === 'auto' && escolha === 'pix' && !d.pix) gera();
+    const novo = !atual; if (novo) escolha = d.escolha; atual = d; $('t').textContent = 'Falta só o pagamento'; pinta();
   } catch { if (!atual) diz('Sem conexão', 'Confira a internet. Vamos tentar de novo.'); }
   if (++n < 300) setTimeout(ve, n < 100 ? 6000 : 20000);
 };
-for (const b of $('esc').children) b.onclick = () => { escolha = b.dataset.e; $('eauto').textContent = ''; pinta(); if (atual.modo === 'auto' && escolha === 'pix') { if (!atual.pix) gera(); else manda('/escolher', { escolha }).catch(() => {}); } else if (atual.modo !== 'auto' || escolha === 'dinheiro') manda('/escolher', { escolha }).catch(() => {}); };
+for (const b of $('esc').children) b.onclick = () => { escolha = b.dataset.e; $('eauto').textContent = ''; pinta(); if (atual.modo !== 'auto' || escolha === 'dinheiro') manda('/escolher', { escolha }).catch(() => {}); };
 $('pagar').onclick = () => gera();
 $('pagina').onclick = () => { semForm = true; pinta(); gera(true); };
 $('copia').onclick = async () => { try { await navigator.clipboard.writeText(codigo); $('copia').textContent = 'Código copiado!'; setTimeout(() => { $('copia').textContent = 'Copiar código Pix'; }, 4000); } catch { document.querySelector('details').open = true; getSelection().selectAllChildren($('codigo')); $('copia').textContent = 'Copie o código abaixo'; } };
