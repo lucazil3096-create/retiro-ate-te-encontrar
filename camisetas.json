@@ -32,7 +32,7 @@
   [
     243,
     "",
-    "    let camisa=null;\n    if(b.camisa!=null){\n      const {cor,tamanho}=b.camisa;\n      if(!env.cfg.vender||!['Preta','Bege'].includes(cor)||!['PP','P','M','G','GG','XG','XGG'].includes(tamanho)) throw new Erro('Confira a cor e o tamanho da camiseta.');\n      camisa=cor+' '+tamanho;\n    }\n    const total=Math.round((preco(env)+(camisa?env.cfg.camiseta:0))*100)/100;\n    if((camisa||b.total!=null)&&b.total!==total) throw new Erro('Valor atualizado. Recarregue a página antes de continuar.',409);\n"
+    "    let camisa=null;\n    if(b.camisa!=null){\n      const {cor,tamanho}=b.camisa;\n      if(!env.cfg.vender||!['Bege'].includes(cor)||!['PP','P','M','G','GG','XG','XGG'].includes(tamanho)) throw new Erro('Confira o tamanho da camiseta.');\n      camisa=cor+' '+tamanho;\n    }\n    const total=Math.round((preco(env)+(camisa?env.cfg.camiseta:0))*100)/100;\n    if((camisa||b.total!=null)&&b.total!==total) throw new Erro('Valor atualizado. Recarregue a página antes de continuar.',409);\n"
   ],
   [
     245,

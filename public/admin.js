@@ -35,7 +35,7 @@ const pinta = () => {
   const cartao = r => {
     const p = el('div', 'p'), a = el('div'), b = el('div'), c = el('div', 'a'), i = idade(r.nasc);
     a.append(el('strong', '', r.nome), el('p', '', i + ' anos no retiro' + (r.fone ? ', ' + r.fone : '')), el('p', r.status === 'Devolvido' || r.status === 'Pendente' && r.avisou ? 'dev' : 's', r.status === 'Pago' ? 'Pago: ' + (r.forma || 'sem detalhe') : falta(r)));
-    if(r.camisa) a.append(el('strong','','Camiseta '+r.camisa+' · Total '+Number(r.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})));
+    if(r.camisa) a.append(el('strong','','Camiseta '+tamanhoDe(r)+' · Total '+Number(r.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})));
     if (i < 18) b.append(el('p', r.aut ? '' : 'al', 'Responsável: ' + (r.resp || 'não informado') + (r.resp_fone ? ', ' + r.resp_fone : '') + (r.aut ? ' (autorizou)' : ' (sem autorização)')));
     b.append(el('p', '', 'Emergência: ' + (r.emerg || 'não informado') + (r.emerg_fone ? ', ' + r.emerg_fone : '')), el('p', '', 'Saúde: ' + (r.saude || 'não informado')));
     if (r.status === 'Pendente' && (r.escolha === 'dinheiro' || r.avisou)) { const s = el('button', '', 'Marcar pago'); s.setAttribute('aria-label', 'Marcar como pago: ' + r.nome); s.onclick = async () => { s.disabled = true; try { await api('inscritos/' + r.id, 'PATCH', { status: 'Pago' }); await carrega(); av(r.nome + ' agora está em Inscritos.'); } catch (e) { av(e.message); s.disabled = false; } }; c.append(s); }
@@ -124,12 +124,12 @@ $('pdf').onclick = async () => {
 
 function fotosSite(){
   $('fotos').replaceChildren();
-  for(const k of ['preta','bege','pretaVerso','begeVerso']){
-    const label=el('label','',k.replace('Verso',' · costas')+(k.includes('Verso')?'':' · frente'));
+  for(const k of ['bege','begeVerso']){
+    const label=el('label','',k==='bege'?'Foto da camiseta, frente':'Foto da camiseta, costas');
     const input=el('input'),img=el('img'),reset=el('button','','Restaurar');
     input.type='file';input.accept='image/*';reset.type='button';img.width=96;
     function mostra(){
-      const src=site.fotos[k]||(k.includes('Verso')?'':k+'.webp');
+      const src=site.fotos[k]||(k==='bege'?'camiseta.webp':'');
       img.hidden=!src;if(src)img.src=src;
     }
     mostra();
@@ -154,6 +154,8 @@ function fotosSite(){
   }
 }
 
+// O pedido é guardado como 'Bege M'. Só existe uma cor, então mostra só o tamanho.
+function tamanhoDe(r){return String(r.camisa||'').split(' ').pop()}
 function pdfCamisetas(lista){
   const doc=new window.jspdf.jsPDF({format:'a4'});
   const pedidos=lista.filter(r=>r.camisa&&['Pago','Pendente'].includes(r.status));
@@ -163,12 +165,12 @@ function pdfCamisetas(lista){
   doc.setFont('helvetica','bold').setFontSize(20).text('Pedidos de camisetas',12,30);
   doc.setFontSize(11).text(pedidos.length+' peças     /     '+pagos+' pagas     /     '+(pedidos.length-pagos)+' pendentes',12,40);
   const grade=['PP','P','M','G','GG','XG','XGG'].map(t=>{
-    const conta=(cor,status)=>pedidos.filter(r=>r.camisa===cor+' '+t&&r.status===status).length;
-    const linha=['Preta','Bege'].flatMap(c=>['Pago','Pendente'].map(s=>conta(c,s)));
-    return [t,...linha,linha.reduce((a,b)=>a+b,0)];
-  }).filter(l=>l[5]);
-  doc.autoTable({...estilo,startY:47,head:[['Tam.','Preta paga','Preta pend.','Bege paga','Bege pend.','Total']],body:grade,foot:[['Total',...[1,2,3,4,5].map(i=>grade.reduce((s,l)=>s+l[i],0))]],footStyles:{fillColor:[129,68,36]}});
-  doc.autoTable({...estilo,startY:doc.lastAutoTable.finalY+10,head:[['Nome','Telefone / WhatsApp','Cor','Tam.','Pagamento','Entregue']],body:pedidos.map(r=>[r.nome,r.fone||'Sem telefone',...r.camisa.split(' '),r.status,'']),columnStyles:{0:{cellWidth:58},1:{cellWidth:41}},didDrawCell:d=>{if(d.section==='body'&&d.column.index===5)doc.setDrawColor(75).rect(d.cell.x+d.cell.width/2-2.5,d.cell.y+d.cell.height/2-2.5,5,5)}});
+    const conta=status=>pedidos.filter(r=>tamanhoDe(r)===t&&r.status===status).length;
+    const pg=conta('Pago'),pe=conta('Pendente');
+    return [t,pg,pe,pg+pe];
+  }).filter(l=>l[3]);
+  doc.autoTable({...estilo,startY:47,head:[['Tamanho','Pagas','Pendentes','Total']],body:grade,foot:[['Total',...[1,2,3].map(i=>grade.reduce((s,l)=>s+l[i],0))]],footStyles:{fillColor:[129,68,36]}});
+  doc.autoTable({...estilo,startY:doc.lastAutoTable.finalY+10,head:[['Nome','Telefone / WhatsApp','Tamanho','Pagamento','Entregue']],body:pedidos.map(r=>[r.nome,r.fone||'Sem telefone',tamanhoDe(r),r.status,'']),columnStyles:{0:{cellWidth:58},1:{cellWidth:41}},didDrawCell:d=>{if(d.section==='body'&&d.column.index===4)doc.setDrawColor(75).rect(d.cell.x+d.cell.width/2-2.5,d.cell.y+d.cell.height/2-2.5,5,5)}});
   const n=doc.getNumberOfPages();
   for(let i=1;i<=n;i++){
     doc.setPage(i);doc.setTextColor(96,58,34).setFontSize(10).text('ATÉ TE ENCONTRAR   /   CAMISETAS',12,14).text(new Date().toLocaleDateString('pt-BR'),198,14,{align:'right'}).text('Uso da equipe',12,288).text(i+' / '+n,198,288,{align:'right'});
