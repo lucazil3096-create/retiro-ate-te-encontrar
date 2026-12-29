@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Inscrição | Até Te Encontrar</title><meta name="description" content="Retiro de Jovens Até Te Encontrar, 6 a 9 de fevereiro de 2027. Faça sua inscrição."><link rel="stylesheet" href="estilo.css"></head><body>
-<dialog id="capa" tabindex="-1" aria-label="Retiro de Jovens Até Te Encontrar"><div class="ceu"><div class="palco" id="palco" role="img" aria-label="Cartaz do Retiro de Jovens Até Te Encontrar"><img src="abertura/fundo.webp" class="fundo" alt=""><i class="sol"></i><img src="abertura/moldura.webp" class="moldura" alt=""><img src="abertura/cruz.webp" class="haste" alt=""><img src="abertura/cruz.webp" class="braco" alt=""><img src="abertura/coroa.webp" class="coroa" alt=""><img src="abertura/ate.webp" class="ate" alt=""><img src="abertura/encontrar.webp" class="encontrar" alt=""><b class="topo-ceu"></b></div><div class="po" id="po" aria-hidden="true"></div></div><div class="acao"><p data-c="quando">6 a 9 de fevereiro de 2027</p><label id="escolhe" for="arquivo" hidden><span id="nomearq">Escolher música do aparelho (teste)</span><input id="arquivo" type="file" accept="audio/*,.mp3,.m4a"></label><button class="bt zap" id="entrar" type="button">Se inscrever</button><button class="mudo" id="mudo" type="button" hidden>Abrir sem música</button></div></dialog>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Inscrição | Até Te Encontrar</title><meta name="description" content="Retiro de Jovens Até Te Encontrar, 6 a 9 de fevereiro de 2027. Faça sua inscrição."><link rel="stylesheet" href="estilo.css"></head><body class="retiro">
+<dialog id="capa" tabindex="-1" aria-label="Retiro de Jovens Até Te Encontrar"><div class="ceu"><div class="palco" id="palco" role="img" aria-label="Cartaz do Retiro de Jovens Até Te Encontrar"><img src="abertura/fundo.webp" class="fundo" alt=""><i class="sol"></i><img src="abertura/moldura.webp" class="moldura" alt=""><img src="abertura/cruz.webp" class="haste" alt=""><img src="abertura/cruz.webp" class="braco" alt=""><img src="abertura/coroa.webp" class="coroa" alt=""><img src="abertura/ate.webp" class="ate" alt=""><img src="abertura/encontrar.webp" class="encontrar" alt=""><img class="cartaz-final" src="arte.jpg" alt=""><b class="topo-ceu"></b></div><div class="po" id="po" aria-hidden="true"></div></div><div class="acao"><div class="intro-line"></div><p data-c="quando">6 a 9 de fevereiro de 2027</p><label id="escolhe" for="arquivo" hidden><span id="nomearq">Escolher música do aparelho (teste)</span><input id="arquivo" type="file" accept="audio/*,.mp3,.m4a"></label><button class="bt zap" id="entrar" type="button">Fazer minha inscrição <span class="seta-cta" aria-hidden="true"></span></button><button class="mudo" id="mudo" type="button" hidden>Abrir sem música</button></div></dialog>
 <div class="tudo">
 <div class="arte"><img src="arte.jpg" width="1199" height="1312" alt="Cartaz do Retiro de Jovens Até Te Encontrar, Ministério Aos Pés da Cruz"></div>
-<main>
-<section id="p1">
+<main><header class="pagina-topo"><span>ATÉ TE ENCONTRAR</span><a href="#f">Inscrição</a></header>
+<section id="p1"><div class="chamada"><p class="subtitulo">RETIRO DE JOVENS · 2027</p><h1>Viva esse<br>encontro.</h1><p>Faça sua inscrição e prepare-se para dias de comunhão e adoração.</p></div>
 <div class="toca" id="toca" hidden><button id="som" type="button" aria-label="Tocar a música tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="ic" d="M7 4v16l13-8z"/></svg></button><div><span class="tema-label">Música tema do retiro</span><strong id="mnome">Até Te Encontrar</strong><progress id="barra" max="1" value="0" aria-label="Andamento da música"></progress></div><div id="video"></div></div>
-<h1>Faça sua inscrição</h1>
+
 <dl>
 <div><dt>Quando</dt><dd data-c="quando">6 a 9 de fevereiro de 2027</dd></div>
 <div><dt>Onde</dt><dd data-c="onde">Escola Municipal Professora Elizabeth Teixeira Fernandes</dd></div>
 <div><dt>Valor</dt><dd class="preco"><span data-c="preco">R$ 150</span> por pessoa</dd></div>
 </dl>
 <p class="erro" id="fechado" hidden>As inscrições estão fechadas. Fale com a equipe do retiro.</p>
-<form id="f" novalidate>
+<form id="f" novalidate><div class="etapas" aria-label="Etapas da inscrição"><div class="etapa-atual" id="etapa-atual" aria-live="polite">Etapa 1 de 3</div><div class="trilho"><i></i><i></i><i></i></div></div><div data-etapa="0">
 <section class="bloco"><h2>Seus dados</h2>
 <label class="c" for="nome">Nome completo<input id="nome" autocomplete="name" maxlength="120" required></label>
 <label class="c" for="nasc">Data de nascimento<input id="nasc" type="date" min="1920-01-01" max="2026-12-31" required></label>
@@ -24,17 +24,17 @@
 <label class="c" for="rnome">Nome do responsável<input id="rnome" maxlength="120"></label>
 <label class="c" for="rfone">WhatsApp do responsável<input id="rfone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="25"></label>
 <label class="op" for="raut"><input id="raut" type="checkbox"><span>Sou o responsável legal e autorizo a participação no retiro, <span data-c="quando">6 a 9 de fevereiro de 2027</span>.</span></label>
-</section>
-<section class="bloco"><h2>Saúde e emergência</h2>
+</section></div>
+<div data-etapa="1" hidden><section class="bloco"><h2>Saúde e emergência</h2>
 <label class="c" for="enome">Contato de emergência<input id="enome" maxlength="120" required></label>
 <label class="c" for="efone">Telefone do contato<input id="efone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="25" required></label>
 <label class="c" for="saude">Alergias, remédios ou cuidados de saúde (opcional)<small>Se tiver algum, conte aqui para a equipe poder cuidar.</small><textarea id="saude" maxlength="500"></textarea></label>
-</section><fieldset class="bloco"><legend>Forma de pagamento</legend>
+</section></div><div data-etapa="2" hidden><fieldset class="bloco"><legend>Forma de pagamento</legend>
 <label class="op" for="online"><input type="radio" name="pag" id="online" value="online"><span><strong>Pagar online</strong><small>Pix ou cartão direto no Mercado Pago, sem precisar criar conta. Confirmação automática.</small></span></label>
 <label class="op" for="dinheiro"><input type="radio" name="pag" id="dinheiro" value="dinheiro"><span><strong>Pagar em dinheiro</strong><small>Entregue à equipe antes ou no dia do retiro. A inscrição fica pendente até o pagamento.</small></span></label></fieldset>
-<small class="topo">Seus dados ficam só com a equipe, para organizar o retiro e cuidar de quem participa.</small>
+<small class="topo">Seus dados ficam só com a equipe, para organizar o retiro e cuidar de quem participa.</small></div>
 <p class="erro" id="erro" role="alert" hidden></p>
-<button class="bt zap" id="ir">Continuar inscrição</button>
+<div class="navega"><button type="button" class="bt leve" id="voltar" hidden>Voltar</button><button class="bt zap" id="ir">Continuar</button></div>
 </form>
 <p class="equipe"><a href="/admin">Área da equipe</a></p>
 </section>

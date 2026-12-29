@@ -126,3 +126,80 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus{background:whi
 @media(min-width:900px){.tudo{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}.arte{background:#e9dfd9;display:grid;place-items:center;height:100vh}.arte img{height:100%;width:100%;object-fit:contain;object-position:center}main{padding:50px 36px 64px}#capa .ceu{background:#211c19}#capa .palco{width:min(100cqw,91.4cqh)}}
 @media(max-width:420px){main{padding-inline:16px}.bloco{padding:17px}.toca{padding:12px;grid-template-columns:48px minmax(0,1fr)}.toca button{width:48px;height:48px}dl{padding-inline:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Abertura e inscrição: identidade visual de evento jovem */
+.retiro{--bg:#101114;--ink:#f5f5f4;--soft:#a6a8ac;--or:#e96729;--line:#35363b;--field:#1c1d21;--card:#191a1d;color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#101114;color:var(--ink)}
+.retiro main{padding:22px 22px 60px;max-width:710px;align-self:start}
+.retiro .pagina-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 46px;padding-bottom:18px;border-bottom:1px solid var(--line);font-weight:800;font-size:11px;letter-spacing:.08em}
+.retiro .pagina-topo a{color:#f2a27c;text-decoration:none;font-weight:700;letter-spacing:0;font-size:13px}
+.retiro .chamada{margin-bottom:26px}
+.retiro .chamada p{color:var(--soft);font-size:15px;margin:15px 0 0;max-width:430px}
+.retiro .chamada .subtitulo{color:#f48e58;font-size:11px;letter-spacing:.18em;font-weight:800;margin:0 0 12px}
+.retiro h1{font-family:Montserrat,system-ui,sans-serif;letter-spacing:-.075em;font-weight:700;line-height:.97;font-size:clamp(48px,8vw,78px);margin:0}
+.retiro h2,.retiro legend{font-family:system-ui,sans-serif;font-weight:750;font-size:23px;letter-spacing:-.04em}
+.retiro .arte{background:#141416;padding:16px 16px 0;display:grid;place-items:center}
+.retiro .arte img{border-radius:12px;box-shadow:0 18px 70px #0005;max-height:66vh;object-fit:contain;object-position:center}
+.retiro dl{padding:4px 0;margin:20px 0 34px;background:transparent;border:0;border-radius:0;box-shadow:none}
+.retiro dl div{grid-template-columns:85px 1fr;border-bottom:1px solid var(--line);padding:15px 0}
+.retiro dt{font-size:11px;letter-spacing:.12em}
+.retiro dd{font-size:15px;font-weight:600}
+.retiro .preco{color:#ff9b62;font-size:20px}
+.retiro .toca{background:#202125;border-color:#37383f;box-shadow:none;border-radius:14px;padding:13px;margin:0 0 24px}
+.retiro .toca button{background:#ef783f;color:#151515}
+.retiro .toca svg{fill:#151515}
+.retiro .bloco{border:1px solid #34353a;border-radius:14px;padding:22px;background:var(--card);box-shadow:none}
+.retiro input:not([type=checkbox]):not([type=radio]),.retiro textarea{background:var(--field);border:1px solid #43444b;color:var(--ink);font:500 16px/1.4 system-ui,sans-serif;border-radius:9px}
+.retiro input:not([type=checkbox]):not([type=radio]):focus,.retiro textarea:focus{background:#24252a;border-color:#fa8650;box-shadow:0 0 0 3px #f67a3333}
+.retiro .op{background:#202125;border-color:#404148;border-radius:10px}
+.retiro .op:has(:checked){background:#40291e;border-color:#f58b54}
+.retiro .bt{font-family:system-ui,sans-serif;color:#111;font-weight:800;letter-spacing:0;border-radius:9px}
+.retiro .bt.zap,#capa .bt.zap{background:#f47b3d;color:#151515;box-shadow:0 8px 26px #eb68252b}
+.retiro .bt.leve{color:var(--ink);border:1px solid #45464a;background:transparent}
+.retiro .etapas{margin:0 0 18px;scroll-margin-top:16px}
+.retiro .etapa-atual{font-size:12px;font-weight:700;color:var(--soft);margin-bottom:8px}
+.retiro .trilho{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.retiro .trilho i{height:4px;border-radius:99px;background:#34353a;transition:background .3s}
+.retiro .trilho i.ativo{background:#f47b3d}
+.retiro .navega{display:flex;gap:10px}
+.retiro .navega #voltar{width:34%;margin-top:18px}
+.retiro .navega #ir{flex:1}
+.retiro #f{scroll-margin-top:24px}
+.retiro .erro{color:#ff9299}
+.retiro .topo{margin:8px 0 0}
+.retiro #capa{background:#0e0f11}
+.retiro #capa .ceu{background:radial-gradient(ellipse at 50% 55%,#5c3826 0,#24201e 45%,#0e0f11 78%);min-height:220px;padding:16px}
+.retiro #capa .palco{bottom:50%;translate:-50% 50%;width:min(91cqw,86cqh);border-radius:10px;overflow:hidden;box-shadow:0 22px 80px #0009;background:#eee4da;transform-origin:center}
+.retiro .topo-ceu{display:none}
+.retiro .cartaz-final{object-fit:contain;opacity:1;z-index:3;background:#eee4da}
+.retiro #capa .acao{max-width:480px;padding:12px 24px max(22px,env(safe-area-inset-bottom,0px))}
+.retiro .intro-line{height:2px;width:100%;background:#333;border-radius:5px;margin:0 0 19px;overflow:hidden}
+.retiro .intro-line::before{content:"";display:block;height:100%;background:#f47b3d;transform-origin:left}
+.retiro #capa .acao p{font-size:12px;color:#ded4cb;font-weight:750;letter-spacing:.1em}
+.retiro #capa .bt{justify-content:space-between;gap:14px;padding-inline:20px;min-height:57px}
+.retiro #capa .bt span{font-size:21px}
+.retiro .po i{background:#ff9f60;filter:none}
+@media(min-width:900px){.retiro .tudo{grid-template-columns:minmax(0, .94fr) minmax(0,1.06fr)}.retiro .arte{height:100vh;padding:32px;overflow:hidden;border-right:1px solid #34353a}.retiro .arte img{max-height:90vh;height:auto;width:auto;max-width:100%;object-fit:contain}.retiro main{padding:38px 46px 70px}}
+@media(prefers-reduced-motion:no-preference){
+ .retiro .palco:not(.vai) .cartaz-final{opacity:0}
+ .retiro .vai{animation:entrada-palco 3.1s cubic-bezier(.16,1,.3,1) both}
+ .retiro .vai .sol{animation:novo-sol 2.3s ease-out both}
+ .retiro .vai .haste{animation:haste .65s .25s both}
+ .retiro .vai .braco{animation:braco .55s .65s both}
+ .retiro .vai .coroa{animation:novo-revela .6s 1s both}
+ .retiro .vai .ate{animation:novo-revela .65s 1.35s both}
+ .retiro .vai .encontrar{animation:novo-revela .82s 1.65s both}
+ .retiro .vai .moldura{animation:surge .65s 1.95s both}
+ .retiro .vai .cartaz-final{animation:cartaz-revela .65s 2.55s both}
+ .retiro .capa-pronta .intro-line::before{animation:linha-revela 3.2s linear both}
+ .retiro .capa-pronta .acao .bt{animation:novo-revela .65s .15s both}
+ .retiro #capa.saindo{animation:fechar-capa .36s ease both}
+ .retiro .animar.revelado,.retiro [data-etapa]:not([hidden]){animation:novo-revela .48s cubic-bezier(.2,.7,.2,1) both}
+}
+@keyframes entrada-palco{from{transform:scale(.94) translateY(16px);opacity:0;filter:brightness(.7)}55%{opacity:1}to{transform:none;opacity:1;filter:none}}
+@keyframes novo-sol{from{opacity:0}50%{opacity:.65}to{opacity:.25}}
+@keyframes novo-revela{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes cartaz-revela{from{opacity:0}to{opacity:1}}
+@keyframes linha-revela{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes fechar-capa{to{opacity:0;transform:scale(1.035)}}
+.retiro #capa .seta-cta{width:10px;height:10px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);flex:none;margin-right:4px}
+@media(prefers-reduced-motion:no-preference){html:has(.retiro){scroll-behavior:smooth}}

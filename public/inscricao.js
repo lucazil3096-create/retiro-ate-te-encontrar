@@ -13,8 +13,20 @@ const ajusta = () => { const i = idade(); $('menor').hidden = !(i !== null && i 
 $('nasc').addEventListener('input', ajusta); ajusta();
 $('f').addEventListener('input', e => e.target.classList.remove('ruim'));
 const mostra = t => { $('erro').textContent = t; $('erro').hidden = false; };
-const falha = (id, t) => { mostra(t); const e = $(id); if (e.type !== 'checkbox' && e.type !== 'radio') e.classList.add('ruim'); e.focus(); e.scrollIntoView({ block: 'center' }); };
-const livre = s => { $('ir').disabled = !s; $('ir').textContent = s ? 'Continuar inscrição' : 'Enviando...'; };
+const falha = (id, t) => { const bloco=$(id).closest('[data-etapa]'); if(bloco && Number(bloco.dataset.etapa)!==etapa) mostraEtapa(Number(bloco.dataset.etapa),false); mostra(t); const e = $(id); if (e.type !== 'checkbox' && e.type !== 'radio') e.classList.add('ruim'); e.focus(); e.scrollIntoView({ block: 'center' }); };
+let etapa = 0;
+const telas = [...document.querySelectorAll('[data-etapa]')];
+const mostraEtapa = (n, rolar = true) => {
+  etapa = n; telas.forEach((t,i)=> t.hidden = i !== n);
+  $('etapa-atual').textContent = 'Etapa ' + (n+1) + ' de 3';
+  document.querySelectorAll('.trilho i').forEach((el,i)=>el.classList.toggle('ativo',i<=n));
+  $('voltar').hidden = n===0; $('erro').hidden=true;
+  $('ir').textContent = n===2?'Confirmar inscrição':'Continuar';
+  if(rolar) $('f').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+};
+$('voltar').onclick = () => mostraEtapa(etapa-1);
+mostraEtapa(0,false);
+const livre = s => { $('ir').disabled = !s; $('voltar').disabled = !s; $('ir').textContent = s ? (etapa===2?'Confirmar inscrição':'Continuar') : 'Enviando...'; };
 addEventListener('pageshow', () => livre(true));
 $('f').addEventListener('submit', async e => {
   e.preventDefault(); ajusta(); $('erro').hidden = true;
@@ -27,8 +39,10 @@ $('f').addEventListener('submit', async e => {
     if (!fone('rfone')) return falha('rfone', 'Escreva o WhatsApp do responsável com DDD.');
     if (!$('raut').checked) return falha('raut', 'O responsável precisa marcar a autorização.');
   }
+  if (etapa===0) return mostraEtapa(1);
   if (!v('enome')) return falha('enome', 'Escreva o nome do contato de emergência.');
   if (!fone('efone')) return falha('efone', 'Escreva o telefone do contato com DDD.');
+  if (etapa===1) return mostraEtapa(2);
   const pag = document.querySelector('[name=pag]:checked'); if (!pag) return falha('online', 'Escolha como você vai pagar.');
   livre(false);
   try {
@@ -39,11 +53,16 @@ $('f').addEventListener('submit', async e => {
 });
 
 // ---------- Abertura animada ----------
-let aoEntrar = () => {}, entrou = false;
+
 {
   const c = $('capa'), p = $('palco');
   $('po').append(...Array.from({ length: 12 }, (_, i) => { const e = document.createElement('i'), t = 3 + i % 4; e.style.cssText = `left:${(i * 37 + 9) % 100}%;width:${t}px;height:${t}px;animation-delay:${3 + i * .75}s`; return e; }));
-  const entra = () => { c.close(); entrou = true; aoEntrar(); };
+  const entra = () => {
+    if(!c.open || c.classList.contains('saindo'))return;
+    c.classList.add('saindo');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) c.close();
+    else setTimeout(()=>c.close(),360);
+  };
   $('entrar').onclick = entra;
   // Tocar na arte ou arrastar para cima também abre. Os dois contam como toque para liberar o som.
   let y0 = null; const ceu = c.querySelector('.ceu');
@@ -66,8 +85,8 @@ const modo = new URLSearchParams(location.search), NOME_MP3 = 'Música de teste'
   if (!site.abertas) { $('fechado').hidden = false; $('f').hidden = true; $('entrar').textContent = 'Entrar'; }
   $('mnome').textContent = usaMp3 ? NOME_MP3 : MUSICA;
   const icone = toca => { $('ic').setAttribute('d', toca ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'); $('som').setAttribute('aria-label', toca ? 'Pausar a música tema' : 'Tocar a música tema'); };
-  // O celular só libera som depois de um toque, então a música começa no botão da abertura.
-  const abre = toca => { aoEntrar = toca; $('mudo').hidden = false; if (entrou) toca(); };
+  // O player é acionado somente pelo botão de música.
+  const abre = () => {};
   const yt = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/.exec(usaMp3 ? '' : YOUTUBE);
   if (yt) {
     $('barra').hidden = true; $('toca').hidden = false;
@@ -91,3 +110,14 @@ const modo = new URLSearchParams(location.search), NOME_MP3 = 'Música de teste'
     $('arquivo').onchange = e => { const f = e.target.files[0]; if (!f) return; a.src = URL.createObjectURL(f); $('nomearq').textContent = 'Música escolhida. Agora toque em Se inscrever.'; $('mnome').textContent = 'Até Te Encontrar'; };
   }
 })();
+
+// Movimento discreto ao entrar na área visível, sem esconder o formulário.
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver(entries => entries.forEach(entry => {
+    if(entry.isIntersecting) {
+      entry.target.classList.add('revelado');
+      io.unobserve(entry.target);
+    }
+  }), { threshold: .14 });
+  document.querySelectorAll('.chamada, .toca, dl, .etapas').forEach(el=>{ el.classList.add('animar'); io.observe(el); });
+}
