@@ -63,84 +63,63 @@ $('busca').oninput = pinta; $('filtro').onchange = pinta;
 $('login').onsubmit = async e => { e.preventDefault(); $('lerro').textContent = ''; $('lbt').disabled = true; try { await api('entrar', 'POST', { senha: $('senha').value.trim() }); $('senha').value = ''; esconde(); await carrega(); await carregaSite(); await carregaPag(); aba(pronto ? 1 : 2); } catch (x) { $('lerro').textContent = x.message; } $('lbt').disabled = false; };
 for (const b of document.querySelectorAll('.ver')) b.onclick = () => { const i = $(b.getAttribute('aria-controls')), v = i.type === 'password'; i.type = v ? 'text' : 'password'; b.textContent = v ? 'Esconder senha' : 'Mostrar senha'; b.setAttribute('aria-pressed', v); };
 $('sair').onclick = async () => { try { await api('sair', 'POST'); fora(); } catch (x) { av(x.message); } };
-const cel = s => { s = String(s ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-$('csv').onclick = () => { const u = URL.createObjectURL(new Blob(['\ufeff' + [[...C.map(c => c[1]), 'Como foi pago'], ...rows.map(r => [...C.map(([k]) => k === 'nasc' ? br(r.nasc) : k === 'aut' ? (r.aut ? 'sim' : 'não') : k === 'escolha' ? FORMAS[r.escolha] : r[k]), r.forma])].map(l => l.map(cel).join(';')).join('\r\n')], { type: 'text/csv' })), a = el('a'); a.href = u; a.download = 'inscritos-retiro.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
 const lim = s => String(s ?? '').normalize('NFC').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/[^\n\x20-\x7e\xa0-\xff]/g, '');
 const junta = (...a) => a.filter(Boolean).join('\n');
-$('pdf').onclick = async () => {
-  try { await carrega(); } catch (x) { return av(x.message); }
-  if (!rows.length) return av('A lista está vazia.');
-  const doc = new window.jspdf.jsPDF({ orientation: 'landscape', format: 'a4' }), k = conta();
-  doc.setProperties({ title: 'Inscrições do retiro Até Te Encontrar' });
-  doc.setTextColor(29, 23, 20).setFont('helvetica', 'bold').setFontSize(20).text('Inscrições do retiro Até Te Encontrar', 12, 18);
-  doc.setFont('helvetica', 'normal').setFontSize(10.5).text(lim(site.quando + '. ' + site.onde) + '. R$ ' + preco + ' por pessoa.', 12, 25);
-  doc.text('Lista gerada em ' + new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às') + '.', 12, 30.5);
-  const soma = f => 'R$ ' + rows.filter(r => r.status === 'Pago' && f(r)).reduce((s, r) => s + r.valor, 0).toLocaleString('pt-BR'), din = r => r.forma === 'Dinheiro';
-  [['Inscritos, já pagaram', k.pg], ['Pendentes', k.pe], ['Recebido em dinheiro', soma(din)], ['Pix e cartão, sem tarifas', soma(r => !din(r))], ['Menores de 18', k.men.length], ['Sem autorização', k.men.filter(r => !r.aut).length]].forEach(([n, v], i) => { const x = 12 + i * 46; doc.setFont('helvetica', 'bold').setFontSize(18).text(String(v), x, 42); doc.setFont('helvetica', 'normal').setFontSize(10).text(n, x, 47.5); });
-  let yy = 56;
-  for (const [t, l] of [['Inscritos', rows.filter(r => r.status === 'Pago')], ['Pendentes', rows.filter(r => r.status !== 'Pago')]]) {
-    if (yy > 165) { doc.addPage(); yy = 18; }
-    doc.setTextColor(29, 23, 20).setFont('helvetica', 'bold').setFontSize(14).text(t + ' (' + l.length + ')', 12, yy);
-    if (!l.length) { doc.setFont('helvetica', 'normal').setFontSize(10).text('Ninguém aqui por enquanto.', 12, yy + 6); yy += 16; continue; }
-  doc.autoTable({ startY: yy + 3, margin: { left: 12, right: 12, top: 14, bottom: 16 }, theme: 'grid', rowPageBreak: 'avoid',
-    head: [['Nº', 'Nome', 'Nascimento', 'WhatsApp', 'Responsável', 'Emergência', 'Saúde', 'Pagamento e camiseta']],
-    body: l.map((r, i) => { const a = idade(r.nasc); return [i + 1, r.nome, junta(br(r.nasc), a + ' anos'), r.fone, a < 18 ? junta(r.resp || 'Não informado', r.resp_fone, r.aut ? 'Autorizou' : 'SEM AUTORIZAÇÃO') : '-', junta(r.emerg, r.emerg_fone), r.saude || 'Não informado', junta(r.status === 'Pago' ? junta('PAGO', r.forma) : falta(r), r.camisa && 'Camiseta ' + r.camisa)].map(lim); }),
-    styles: { font: 'helvetica', fontSize: 9, cellPadding: 2, textColor: [29, 23, 20], lineColor: [143, 129, 120], lineWidth: .1, overflow: 'linebreak' }, headStyles: { fillColor: [29, 23, 20], textColor: 255, fontStyle: 'bold' },
-    columnStyles: { 0: { cellWidth: 10 }, 1: { cellWidth: 45, fontStyle: 'bold' }, 2: { cellWidth: 24 }, 3: { cellWidth: 30 }, 4: { cellWidth: 42 }, 5: { cellWidth: 40 }, 7: { cellWidth: 34 } } });
-    yy = doc.lastAutoTable.finalY + 12;
-  }
-  const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i).setFont('helvetica', 'normal').setFontSize(9).setTextColor(90, 77, 69); doc.text('Contém dados pessoais e de saúde. Uso só da equipe do retiro.', 12, 203); doc.text('Página ' + i + ' de ' + n, 285, 203, { align: 'right' }); }
-  doc.save('inscricoes-retiro.pdf'); av('PDF gerado: ' + k.pg + (k.pg === 1 ? ' inscrito' : ' inscritos') + ' e ' + k.pe + (k.pe === 1 ? ' pendente.' : ' pendentes.'));
-};
 (async () => { try { await carrega(); await carregaSite(); await carregaPag(); av(''); } catch (x) { fora(); if (x.message !== 'Entre com a senha.') $('lerro').textContent = x.message;} })();
 
-$('recepcao').onclick = async () => {
+// Um PDF só, em A4 de pé: recepção e dados principais de cada inscrição.
+const tel = s => { const n = String(s || '').replace(/\D/g, ''), m = /^(\d\d)(\d{4,5})(\d{4})$/.exec(n); return m ? '(' + m[1] + ') ' + m[2] + '-' + m[3] : String(s || ''); };
+const contato = r => {
+  const so = t => String(t || '').replace(/\D/g, ''), menor = idade(r.nasc) < 18;
+  const em = junta(r.emerg, tel(r.emerg_fone));
+  const re = menor && (r.resp || r.resp_fone) && so(r.resp_fone) !== so(r.emerg_fone) ? junta('Resp.: ' + (r.resp || ''), tel(r.resp_fone)) : '';
+  return junta(em, re, menor && !r.aut ? 'SEM AUTORIZAÇÃO' : '') || 'Não informado';
+};
+$('pdf').onclick = async () => {
   try { await carrega(); } catch (err) { return av(err.message); }
   if (!rows.length) return av('A lista está vazia.');
-  const doc = new window.jspdf.jsPDF({orientation:'landscape',format:'a4'});
-  const grupos = [rows.filter(r=>r.status==='Pago'), rows.filter(r=>r.status!=='Pago')];
-  const arte = new Image();
-  arte.src = 'arte.jpg';
+  const doc = new window.jspdf.jsPDF({ format: 'a4' });
+  const grupos = [rows.filter(r => r.status === 'Pago'), rows.filter(r => r.status !== 'Pago')];
+  const arte = new Image(); arte.src = 'arte.jpg';
   try {
     await arte.decode();
-    for (const [x,y,w,h,left,width] of [[86,1099,215,210,12,21],[140,477,920,405,36,48]]) {
-      const c=document.createElement('canvas');
-      c.width=w; c.height=h;
-      c.getContext('2d').drawImage(arte,x,y,w,h,0,0,w,h);
-      doc.addImage(c.toDataURL('image/jpeg',.96),'JPEG',left,10,width,width*h/w);
+    for (const [x, y, w, h, left, width] of [[86, 1099, 215, 210, 12, 17], [140, 477, 920, 405, 32, 38]]) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(arte, x, y, w, h, 0, 0, w, h);
+      doc.addImage(c.toDataURL('image/jpeg', .96), 'JPEG', left, 10, width, width * h / w);
     }
   } catch { av('Não foi possível carregar a arte.'); }
-  doc.setTextColor(41,31,26).setFont('helvetica','bold').setFontSize(18).text('Lista da recepção',285,17,{align:'right'});
-  doc.setFontSize(10).text('Retiro Até Te Encontrar',285,23,{align:'right'});
-  doc.setFont('helvetica','normal').text(lim(site.quando),285,29,{align:'right'});
-  doc.setFillColor(246,239,230).roundedRect(12,35,273,15,2,2,'F');
-  const saldo=grupos[1].reduce((s,r)=>s+Number(r.valor??preco),0);
-  ['Total  '+rows.length,'Pagos  '+grupos[0].length,'Pendentes  '+grupos[1].length,'A receber  R$ '+saldo.toFixed(2).replace('.',',')].forEach((v,i)=>doc.setFont('helvetica','bold').setFontSize(11).text(v,[17,75,133,200][i],44));
-  let y=55;
-  grupos.forEach((lista,g)=>{
-    if(!lista.length)return;
-    if(y>165){doc.addPage();y=13;}
-    doc.autoTable({startY:y,margin:{left:12,right:12,top:13,bottom:17},rowPageBreak:'avoid',
-      head:[['Nº',(g?'Pendentes':'Pagos')+'  /  A a Z','Responsável','Emergência','Saúde','Camiseta','Pagamento','Presença']],
-      body:lista.map((r,i)=>[i+1,lim(junta(r.nome,idade(r.nasc)+' anos',r.fone)),idade(r.nasc)<18?lim(junta(r.resp||'Não informado',r.resp_fone,r.aut?'Autorizou':'CONFERIR AUTORIZAÇÃO')):'-',lim(junta(r.emerg||'Não informado',r.emerg_fone)),lim(r.saude||'Não informado'),r.camisa||'-',g?(r.status==='Devolvido'?'Devolvido':r.avisou?'Conferir':r.escolha==='dinheiro'?'Dinheiro':'Pendente'):'Pago '+lim(r.forma||''),'']),
-      styles:{fontSize:9.5,minCellHeight:10,cellPadding:2,valign:'middle',textColor:[41,31,26]},
-      headStyles:{fillColor:g?[151,62,15]:[44,36,32],textColor:255},
-      alternateRowStyles:{fillColor:[247,245,242]},
-      columnStyles:{0:{cellWidth:10},1:{cellWidth:52,fontStyle:'bold'},2:{cellWidth:46},3:{cellWidth:44},5:{cellWidth:23},6:{cellWidth:35},7:{cellWidth:21}},
-      didDrawCell:({section,column,cell})=>{
-        if(section==='body'&&(column.index===7||(g&&column.index===6)))
-          doc.setDrawColor(50).setLineWidth(.3).rect(cell.x+cell.width-(column.index===7?14.5:9),cell.y+cell.height/2-3,6,6);
+  doc.setTextColor(29, 23, 20).setFont('helvetica', 'bold').setFontSize(17).text('Lista de inscrições', 198, 16, { align: 'right' });
+  doc.setFont('helvetica', 'normal').setFontSize(10).text(lim(site.quando), 198, 22, { align: 'right' });
+  doc.text('Gerada em ' + new Date().toLocaleDateString('pt-BR'), 198, 27, { align: 'right' });
+  const saldo = grupos[1].filter(r => r.status === 'Pendente').reduce((s, r) => s + Number(r.valor ?? preco), 0);
+  doc.setFont('helvetica', 'bold').setFontSize(11);
+  ['Total: ' + rows.length, 'Pagos: ' + grupos[0].length, 'Pendentes: ' + grupos[1].length, 'A receber: ' + saldo.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s/g, ' ')].forEach((t, i) => doc.text(t, [12, 48, 84, 134][i], 38));
+  let y = 43;
+  grupos.forEach((lista, g) => {
+    if (!lista.length) return;
+    if (y > 250) { doc.addPage(); y = 13; }
+    doc.autoTable({ startY: y, margin: { left: 12, right: 12, top: 13, bottom: 16 }, theme: 'grid', rowPageBreak: 'avoid',
+      head: [['Nº', g ? 'Pendentes' : 'Pagos', 'Emergência / responsável', 'Alergia e saúde', 'Pagamento', 'Presença']],
+      body: lista.map((r, i) => [i + 1, junta(r.nome, tel(r.fone), idade(r.nasc) + ' anos'), contato(r), r.saude || '-', g ? (r.status === 'Devolvido' ? 'Devolvido' : r.avisou ? 'Conferir' : r.escolha === 'dinheiro' ? 'Dinheiro' : 'Pendente') : junta('Pago', r.forma), ''].map(lim)),
+      styles: { font: 'helvetica', fontSize: 9.5, cellPadding: 1.8, valign: 'middle', textColor: [29, 23, 20], lineColor: [160, 150, 142], lineWidth: .1, overflow: 'linebreak' },
+      headStyles: { fillColor: g ? [151, 62, 15] : [44, 36, 32], textColor: 255, fontStyle: 'bold' },
+      columnStyles: { 0: { cellWidth: 9 }, 1: { cellWidth: 50 }, 2: { cellWidth: 47 }, 4: { cellWidth: 28 }, 5: { cellWidth: 19 } },
+      didParseCell: ({ section, column, cell }) => { if (section === 'body' && column.index === 1) cell.styles.fontStyle = 'bold'; },
+      didDrawCell: ({ section, column, cell }) => {
+        if (section === 'body' && (column.index === 5 || (g && column.index === 4)))
+          doc.setDrawColor(50).setLineWidth(.3).rect(cell.x + cell.width - (column.index === 5 ? 12.5 : 7.5), cell.y + cell.height / 2 - 3, 6, 6);
       }
     });
-    y=doc.lastAutoTable.finalY+6;
+    y = doc.lastAutoTable.finalY + 6;
   });
-  const n=doc.getNumberOfPages();
-  for(let i=1;i<=n;i++){
-    doc.setPage(i).setFont('helvetica','normal').setFontSize(9).setTextColor(65);
-    doc.text('Marque X ao receber e registre no painel. Confirme a presença separadamente. Contém dados pessoais e de saúde, uso só da equipe.',12,203);
-    doc.text(i+' / '+n,285,203,{align:'right'});
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i).setFont('helvetica', 'normal').setFontSize(9).setTextColor(65);
+    doc.text('Contém dados pessoais e de saúde. Uso só da equipe do retiro.', 12, 289);
+    doc.text(i + ' / ' + n, 198, 289, { align: 'right' });
   }
-  doc.save('recepcao-retiro.pdf');
+  doc.save('inscricoes-retiro.pdf'); av('PDF gerado.');
 };
 
 function fotosSite(){
