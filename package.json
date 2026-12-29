@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "engines": { "node": "22.x" },
-  "scripts": { "test": "node teste/teste.mjs" },
+  "scripts": { "build":"node preparar.mjs", "pretest":"node preparar.mjs", "test": "node teste/teste.mjs" },
   "dependencies": { "@libsql/client": "^0.15.15" }
 }

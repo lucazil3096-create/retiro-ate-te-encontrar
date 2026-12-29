@@ -29,7 +29,13 @@
 <label class="c" for="enome">Contato de emergência<input id="enome" maxlength="120" required></label>
 <label class="c" for="efone">Telefone do contato<input id="efone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="25" required></label>
 <label class="c" for="saude">Alergias, remédios ou cuidados de saúde (opcional)<small>Se tiver algum, conte aqui para a equipe poder cuidar.</small><textarea id="saude" maxlength="500"></textarea></label>
-</section></div><div data-etapa="2" hidden><fieldset class="bloco"><legend>Forma de pagamento</legend>
+</section></div><div data-etapa="2" hidden><fieldset class="bloco" id="loja" hidden><legend>Camiseta do retiro</legend>
+<div class="modelos"><figure><img id="preta" alt="Camiseta preta"><figcaption>Preta</figcaption></figure><figure><img id="bege" alt="Camiseta bege"><figcaption>Bege</figcaption></figure></div>
+<label class="op"><input type="checkbox" id="adicionar"><strong id="adicional"></strong></label>
+<div id="variantes" hidden><label>Cor<select id="cor"><option value="">Escolha a cor</option><option>Preta</option><option>Bege</option></select></label>
+<label>Tamanho<select id="tam"><option value="">Escolha o tamanho</option><option>PP</option><option>P</option><option>M</option><option>G</option><option>GG</option><option>XG</option><option>XGG</option></select></label></div>
+<strong id="soma" aria-live="polite"></strong></fieldset>
+<fieldset class="bloco"><legend>Forma de pagamento</legend>
 <label class="op" for="online"><input type="radio" name="pag" id="online" value="online"><span><strong>Pagar online</strong><small>Pix ou cartão direto no Mercado Pago, sem precisar criar conta. Confirmação automática.</small></span></label>
 <label class="op" for="dinheiro"><input type="radio" name="pag" id="dinheiro" value="dinheiro"><span><strong>Pagar em dinheiro</strong><small>Entregue à equipe antes ou no dia do retiro. A inscrição fica pendente até o pagamento.</small></span></label></fieldset>
 <small class="topo">Seus dados ficam só com a equipe, para organizar o retiro e cuidar de quem participa.</small></div>

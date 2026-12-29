@@ -7,14 +7,16 @@
 <p id="av" role="status">Carregando a lista...</p>
 <div id="t1">
 <div class="n"><div><b id="n1">0</b>inscritos, já pagaram</div><div class="o"><b id="n3">0</b>pendentes</div><div><b id="n2">0</b>vão pagar em dinheiro</div><div><b id="n4">0</b>menores de 18</div></div>
-<div class="linha"><button class="f" id="pdf">PDF completo</button><button id="recepcao">PDF da recepção</button><button id="csv">Baixar planilha</button><button id="conf" hidden>Conferir pagamentos</button><button id="mao">Adicionar à mão</button></div>
+<div class="linha"><button class="f" id="pdf">PDF completo</button><button id="recepcao">PDF da recepção</button><button id="pedidos">PDF das camisetas</button><button id="csv">Baixar planilha</button><button id="conf" hidden>Conferir pagamentos</button><button id="mao">Adicionar à mão</button></div>
 <form class="cx" id="ed" hidden><h2 id="edt"></h2><div id="campos"></div><div class="linha"><button class="f">Salvar</button><button type="button" id="canc">Cancelar</button><button type="button" class="del" id="del">Excluir</button></div></form>
 <div class="linha"><input id="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar por nome ou telefone"><select id="filtro" aria-label="Filtrar"><option value="">Todos</option><option value="pago">Só inscritos</option><option value="falta">Só pendentes</option><option value="dinheiro">Pendentes em dinheiro</option><option value="avisou">Avisaram que pagaram</option><option value="menor">Menores de 18</option></select></div>
 <div id="lista"></div></div>
 <div id="t2" hidden>
 <form class="cx" id="fsite"><h2>Informações do site</h2><div class="campos">
 <label for="s-abertas">Inscrições<select id="s-abertas"><option value="sim">Abertas</option><option value="nao">Fechadas</option></select></label>
-<label for="s-preco">Valor por pessoa, em reais<input id="s-preco" type="number" min="1" step="0.01" inputmode="decimal"></label>
+<label>Preço da camiseta (R$)<input id="s-camiseta" type="number" min="1" step="0.01" required></label>
+<label>Oferecer camiseta<select id="vender"><option value="sim">Sim</option><option value="nao">Não</option></select></label>
+<div id="fotos"></div><label for="s-preco">Valor por pessoa, em reais<input id="s-preco" type="number" min="1" step="0.01" inputmode="decimal"></label>
 <label for="s-parcelas">Máximo de parcelas no cartão<input id="s-parcelas" type="number" min="1" max="12" inputmode="numeric"></label>
 <label for="s-quando">Data<input id="s-quando" maxlength="80"></label>
 <label for="s-onde">Local<input id="s-onde" maxlength="160"></label>

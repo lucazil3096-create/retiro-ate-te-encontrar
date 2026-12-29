@@ -1,0 +1,47 @@
+[
+  [
+    8,
+    "const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Até Te Encontrar', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0', abertas: true };\n",
+    "const PADRAO = { camiseta:49, vender:true, fotos:{}, preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Até Te Encontrar', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0', abertas: true };\n"
+  ],
+  [
+    30,
+    "  for (const [c, t] of [['avisou', 'INTEGER'], ['pix', 'TEXT'], ['pix_expira', 'INTEGER'], ['escolha', \"TEXT NOT NULL DEFAULT ''\"]])\n",
+    "  for (const [c, t] of [['camisa','TEXT'],['avisou', 'INTEGER'], ['pix', 'TEXT'], ['pix_expira', 'INTEGER'], ['escolha', \"TEXT NOT NULL DEFAULT ''\"]])\n"
+  ],
+  [
+    45,
+    "",
+    "  c.camiseta=Math.round(Number(b.camiseta??49)*100)/100;\n  c.vender=b.vender!==false;\n  if (!(c.camiseta>=1 && c.camiseta<=10000)) throw new Erro('Confira o preço da camiseta.');\n  c.fotos={};\n  for(const k of ['preta','bege','pretaVerso','begeVerso']){\n    const foto=b.fotos?.[k];\n    if(!foto) continue;\n    if(typeof foto!=='string'||foto.length>200000||!/^data:image\\/webp;base64,[a-zA-Z0-9+/]+=*$/.test(foto)) throw new Erro('Confira a foto da camiseta.');\n    c.fotos[k]=foto;\n  }\n"
+  ],
+  [
+    66,
+    "  if (t.length > 10000) throw new Erro('Dados grandes demais.', 413);\n",
+    "  if (t.length > (new URL(req.url).pathname.endsWith(\"/admin/ajustes\") || new URL(req.url).searchParams.get(\"rota\")===\"admin/ajustes\" ? 820000 : 10000)) throw new Erro('Dados grandes demais.', 413);\n"
+  ],
+  [
+    114,
+    "    items: [{ id: 'retiro-2027', title: 'Inscrição no retiro Até Te Encontrar', quantity: 1, currency_id: 'BRL', unit_price: r.valor }],\n",
+    "    items: [{ id: 'retiro-2027', title: 'Inscrição no retiro Até Te Encontrar'+(r.camisa?' + camiseta '+r.camisa:''), quantity: 1, currency_id: 'BRL', unit_price: r.valor }],\n"
+  ],
+  [
+    207,
+    "    return json({ preco: preco(env), inscritos: (await env.DB.prepare('SELECT id,criado,nome,nasc,fone,resp,resp_fone,aut,emerg,emerg_fone,saude,valor,status,forma,pagamento_id,pago_em,avisou,escolha FROM inscritos').all()).results });\n",
+    "    return json({ preco: preco(env), inscritos: (await env.DB.prepare('SELECT id,criado,nome,nasc,fone,resp,resp_fone,aut,emerg,emerg_fone,saude,valor,status,forma,pagamento_id,pago_em,avisou,escolha,camisa FROM inscritos').all()).results });\n"
+  ],
+  [
+    243,
+    "",
+    "    let camisa=null;\n    if(b.camisa!=null){\n      const {cor,tamanho}=b.camisa;\n      if(!env.cfg.vender||!['Preta','Bege'].includes(cor)||!['PP','P','M','G','GG','XG','XGG'].includes(tamanho)) throw new Erro('Confira a cor e o tamanho da camiseta.');\n      camisa=cor+' '+tamanho;\n    }\n    const total=Math.round((preco(env)+(camisa?env.cfg.camiseta:0))*100)/100;\n    if((camisa||b.total!=null)&&b.total!==total) throw new Erro('Valor atualizado. Recarregue a página antes de continuar.',409);\n"
+  ],
+  [
+    245,
+    "",
+    "    if(r && (r.camisa!==camisa || r.valor!==total)) throw new Erro('Já existe uma inscrição com outro pedido ou valor. Fale com a equipe antes de pagar.',409);\n"
+  ],
+  [
+    247,
+    "      r = { id: crypto.randomUUID(), valor: preco(env), escolha: f.escolha };\n      await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,${COLS}) VALUES (?,?,?,${COLS.map(() => '?')})`).bind(r.id, Date.now(), r.valor, ...COLS.map(c => f[c])).run();\n",
+    "      r = { id: crypto.randomUUID(), valor: total, camisa, escolha: f.escolha };\n      await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,camisa,${COLS}) VALUES (?,?,?,?,${COLS.map(() => '?')})`).bind(r.id, Date.now(), r.valor, camisa, ...COLS.map(c => f[c])).run();\n"
+  ]
+]

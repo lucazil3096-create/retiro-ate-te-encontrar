@@ -43,10 +43,15 @@ $('f').addEventListener('submit', async e => {
   if (!v('enome')) return falha('enome', 'Escreva o nome do contato de emergência.');
   if (!fone('efone')) return falha('efone', 'Escreva o telefone do contato com DDD.');
   if (etapa===1) return mostraEtapa(2);
+  const cfg=await SITE;
+  const camisa=cfg?.vender && $('adicionar').checked ? {cor:v('cor'),tamanho:v('tam')} : null;
+  if(camisa&&!camisa.cor)return falha('cor','Escolha a cor.');
+  if(camisa&&!camisa.tamanho)return falha('tam','Escolha o tamanho.');
+  const total=cfg?valorPedido(cfg):undefined;
   const pag = document.querySelector('[name=pag]:checked'); if (!pag) return falha('online', 'Escolha como você vai pagar.');
   livre(false);
   try {
-    const r = await fetch('/api/inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: v('nome'), nasc: $('nasc').value, fone: v('fone'), resp: v('rnome'), resp_fone: v('rfone'), aut: menor && $('raut').checked, emerg: v('enome'), emerg_fone: v('efone'), saude: v('saude'), escolha: pag.value }) });
+    const r = await fetch('/api/inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: v('nome'), nasc: $('nasc').value, fone: v('fone'), resp: v('rnome'), resp_fone: v('rfone'), aut: menor && $('raut').checked, emerg: v('enome'), emerg_fone: v('efone'), saude: v('saude'), camisa,total,escolha: pag.value }) });
     const d = await r.json(); if (!r.ok) { livre(true); return mostra(d.erro); }
     location.href = d.link || '/obrigado?id=' + d.id;
   } catch { livre(true); mostra('Não foi possível enviar. Confira a internet e tente de novo.'); }
@@ -121,3 +126,26 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
   }), { threshold: .14 });
   document.querySelectorAll('.chamada, .toca, dl, .etapas').forEach(el=>{ el.classList.add('animar'); io.observe(el); });
 }
+
+function valorPedido(c){return Math.round((c.preco+(c.vender&&$('adicionar').checked?c.camiseta:0))*100)/100}
+SITE.then(c=>{
+  if(!c?.vender)return;
+  const reais=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  $('loja').hidden=false;
+  for(const k of ['preta','bege']){
+    const foto=$(k), frente=c.fotos[k]||k+'.webp';
+    foto.src=frente;
+    if(c.fotos[k+'Verso']){
+      const btn=document.createElement('button');
+      btn.type='button';btn.textContent='Ver costas';
+      btn.onclick=()=>{const costas=btn.textContent==='Ver costas';foto.src=costas?c.fotos[k+'Verso']:frente;btn.textContent=costas?'Ver frente':'Ver costas'};
+      foto.parentElement.append(btn);
+    }
+  }
+  $('adicional').textContent='Adicionar camiseta por '+reais(c.camiseta);
+  const atualiza=()=>{
+    $('variantes').hidden=!$('adicionar').checked;
+    $('soma').textContent='Total da inscrição'+($('adicionar').checked?' com camiseta':'')+'  '+reais(valorPedido(c));
+  };
+  $('adicionar').onchange=atualiza;atualiza();
+});

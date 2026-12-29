@@ -1,5 +1,5 @@
 import { DB } from '../src/banco.js';
-import sistema from '../src/sistema.js';
+import sistema from '../src/inscricoes.js';
 
 const trata = req => {
   const u = new URL(req.url, 'http://x'), rota = u.searchParams.get('rota');

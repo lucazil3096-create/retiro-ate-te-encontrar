@@ -254,3 +254,10 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus{background:whi
 @media(min-width:900px){
  .retiro #capa .ceu::before,.retiro .arte::before{background:linear-gradient(#eee7e2 0%,#f4e9df 78%,#534a43 88%,#101114 98%);transform:none;filter:none}
 }
+
+#loja[hidden],#variantes[hidden]{display:none}
+.modelos,#variantes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.modelos figure{margin:0;text-align:center}
+.modelos img{width:100%;border-radius:14px;display:block;margin-bottom:6px}
+#variantes select,.modelos button{display:block;width:100%;font:inherit;font-size:16px;padding:10px 4px;min-height:44px;background:white;color:#311f18;border:1px solid #bfaa95;border-radius:8px}
+#soma{display:block;margin:16px 0}
