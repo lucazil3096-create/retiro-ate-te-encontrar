@@ -189,11 +189,20 @@ async function admin(req, env, url, rota) {
   if (rota === 'pagamento' && met === 'GET') return json(env.pag);
   if (rota === 'pagamento' && met === 'POST') { const p = validaPag(await corpo(req), env); await grava(env, 'pag', p); return json(p); }
   if (rota === 'mercadopago' && met === 'POST') {
-    const token = txt((await corpo(req)).token, 300); if (!/^[A-Za-z0-9_-]{20,}$/.test(token)) throw new Erro('Este não parece um Access Token. Copie de novo no Mercado Pago.');
-    const t = await fetch((env.MP_API || 'https://api.mercadopago.com') + '/users/me', { headers: { authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(15000) }).catch(() => null);
-    if (!t) throw new Erro('O Mercado Pago não respondeu. Tente de novo.', 502);
-    if (!t.ok) throw new Erro('O Mercado Pago não aceitou este token. Copie de novo.');
-    const u = await t.json(), conta = txt([u.nickname, u.email].filter(Boolean).join(', '), 200) || 'conta ' + u.id;
+    const cru = String((await corpo(req)).token || '').slice(0, 1000).replace(/\s+/g, ''), token = /(?:APP_USR|TEST)-[A-Za-z0-9_-]+/.exec(cru)?.[0] || cru;
+    if (!token) throw new Erro('O campo está vazio. Cole o Access Token e toque em Conectar.');
+    if (/^(APP_USR|TEST)-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) throw new Erro('Essa é a Public Key. Copie a outra, a Access Token, que é mais comprida.');
+    if (!/^[A-Za-z0-9_-]{20,}$/.test(token)) throw new Erro('Isso não parece um Access Token. Ele começa com APP_USR e é bem comprido.');
+    const le = c => fetch((env.MP_API || 'https://api.mercadopago.com') + c, { headers: { authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(15000) }).catch(() => null);
+    const t = await le('/users/me'); let conta = '';
+    if (t?.ok) { const u = await t.json(); conta = txt([u.nickname, u.email].filter(Boolean).join(', '), 200) || 'conta ' + u.id; }
+    else {
+      // Alguns tokens não leem os dados da conta, mas leem os pagamentos, que é o que o site usa.
+      const p = await le('/v1/payments/search?limit=1');
+      if (!t && !p) throw new Erro('O Mercado Pago não respondeu. Tente de novo em um minuto.', 502);
+      if (!p?.ok) { console.error('Token recusado', t?.status, p?.status); throw new Erro('O Mercado Pago recusou este token (código ' + (p?.status || t?.status) + '). Confira se as credenciais de produção foram ativadas e copie de novo.'); }
+      conta = 'conta ' + (/-(\d+)$/.exec(token)?.[1] || 'conectada');
+    }
     await grava(env, 'mp', { token, conta }); await grava(env, 'pag', { ...env.pag, modo: 'auto' });
     // Links já criados pertencem à conta anterior.
     await env.DB.prepare("UPDATE inscritos SET link=NULL WHERE status='Pendente'").run();

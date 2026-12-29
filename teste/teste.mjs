@@ -37,6 +37,7 @@ try {
   if (process.env.SENHA_INICIAL) { assert.equal((await c('admin/entrar', 'POST', { senha: process.env.SENHA_INICIAL + 'x' })).s, 401); assert.equal((await c('admin/entrar', 'POST', { senha: process.env.SENHA_INICIAL })).s, 200); assert.equal((await c('admin/entrar', 'POST', { senha: ' ' + process.env.SENHA_INICIAL.toUpperCase() })).s, 200); await zera(); }
   ck = (await c('admin/entrar', 'POST', { senha: 'recuperacao-123' })).h.get('set-cookie').split(';')[0];
   assert.equal((await c('admin/mercadopago', 'POST', { token: 'token-errado-que-nao-existe' })).s, 400);
+  assert.match((await c('admin/mercadopago', 'POST', { token: 'APP_USR-12345678-abcd-abcd-abcd-1234567890ab' })).d.erro, /Public Key/); assert.match((await c('admin/mercadopago', 'POST', { token: '' })).d.erro, /vazio/);
   assert.equal((await c('admin/mercadopago', 'POST', { token: 'TESTE_'.padEnd(30, 'x') })).d.conta, 'IGREJA');
   // ---- pagamento conferido pela equipe ----
   const { crc, chavePix } = await import('../src/pix.js'); assert.equal(crc('123456789'), '29B1'); assert.equal(chavePix('11.222.333/0001-81'), '11222333000181'); assert.equal(chavePix('11.222.333/0001-82'), null); assert.equal(chavePix('12.ABC.345/01DE-35'), '12ABC34501DE35'); assert.equal(chavePix('529.982.247-25'), '52998224725'); assert.equal(chavePix('21999995555'), null);
