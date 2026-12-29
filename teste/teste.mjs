@@ -38,6 +38,15 @@ try {
   ck = (await c('admin/entrar', 'POST', { senha: 'recuperacao-123' })).h.get('set-cookie').split(';')[0];
   assert.equal((await c('admin/mercadopago', 'POST', { token: 'token-errado-que-nao-existe' })).s, 400);
   assert.equal((await c('admin/mercadopago', 'POST', { token: 'TESTE_'.padEnd(30, 'x') })).d.conta, 'IGREJA');
+  // ---- pagamento conferido pela equipe ----
+  const { crc, chavePix } = await import('../src/pix.js'); assert.equal(crc('123456789'), '29B1'); assert.equal(chavePix('11.222.333/0001-81'), '11222333000181'); assert.equal(chavePix('11.222.333/0001-82'), null); assert.equal(chavePix('12.ABC.345/01DE-35'), '12ABC34501DE35'); assert.equal(chavePix('529.982.247-25'), '52998224725'); assert.equal(chavePix('21999995555'), null);
+  assert.equal((await c('admin/pagamento', 'POST', { pix: '11.222.333/0001-82', nome: 'a', cidade: 'b' })).s, 400); assert.equal((await c('admin/pagamento', 'POST', { cartao: 'javascript:1' })).s, 400);
+  assert.equal((await c('admin/pagamento', 'POST', { modo: 'manual', pix: '11.222.333/0001-81', nome: 'Igreja de Teste à Beça', cidade: 'São Paulo', whats: '(21) 99999-0000', cartao: 'https://pag.exemplo/x' })).d.whats, '5521999990000');
+  const mn = await c('inscricao', 'POST', { ...F, nome: 'João Manual Ção' }); assert.equal(mn.s, 201); assert.equal(mn.d.link, null); assert.equal(prefs.length, 0);
+  const pg = (await c('inscricao/' + mn.d.id)).d; assert.equal(pg.pix.slice(-4), crc(pg.pix.slice(0, -4))); assert.ok(pg.pix.includes('0114112223330001815204000053039865406150.005802BR5922IGREJA DE TESTE A BECA6009SAO PAULO')); assert.match(pg.pix, /62230519JOAOMANUALCAO[0-9A-F]{6}6304/);
+  process.env.PIX_TESTE = pg.pix; await c(`inscricao/${mn.d.id}/avisar`, 'POST'); assert.ok((await c('admin/inscritos')).d.inscritos[0].avisou);
+  await c('admin/inscritos/' + mn.d.id, 'PATCH', { status: 'Pago' }); assert.deepEqual(Object.keys((await c('inscricao/' + mn.d.id)).d).sort(), ['nome', 'status', 'valor']); await c('admin/inscritos/' + mn.d.id, 'DELETE');
+  assert.equal((await c('admin/pagamento', 'POST', { ...(await c('admin/pagamento')).d, modo: 'auto' })).s, 200);
   const aj = (await c('admin/ajustes')).d; assert.equal(aj.mp, 'IGREJA'); assert.ok(!JSON.stringify(aj).includes('TESTE_')); assert.ok(!('mp' in (await c('site')).d));
   assert.equal((await c('admin/ajustes', 'POST', { ...aj, youtube: 'javascript:alert(1)' })).s, 400);
   await c('admin/ajustes', 'POST', { ...aj, abertas: false }); assert.equal((await c('inscricao', 'POST', { nome: 'x' })).s, 403); await c('admin/ajustes', 'POST', aj);

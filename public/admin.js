@@ -3,7 +3,7 @@ const C = [['nome', 'Nome'], ['nasc', 'Nascimento'], ['fone', 'WhatsApp'], ['res
 const nz = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const idade = n => 2027 - n.slice(0, 4) - (n.slice(5, 7) + n.slice(8) > '0206' ? 1 : 0), br = n => n.split('-').reverse().join('/');
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-let rows = [], site = {}, preco = 0, edit = null, conf = false;
+let pronto = false, rows = [], site = {}, preco = 0, edit = null, conf = false;
 const api = async (rota, method = 'GET', b) => {
   let r; try { r = await fetch('/api/admin/' + rota, { method, headers: b ? { 'content-type': 'application/json' } : {}, body: b && JSON.stringify(b) }); } catch { throw Error('Sem conexão. Confira a internet.'); }
   const d = await r.json().catch(() => ({})); if (r.status === 401 && rota !== 'entrar') fora(); if (!r.ok) throw Error(d.erro || 'Algo deu errado.'); return d;
@@ -13,22 +13,24 @@ const fora = () => { esconde(); rows = []; $('lista').replaceChildren(); $('app'
 const carregaSite = async () => {
   site = await api('ajustes'); for (const k of ['preco', 'parcelas', 'quando', 'onde', 'musica', 'youtube']) $('s-' + k).value = site[k];
   $('s-abertas').value = site.abertas ? 'sim' : 'nao'; $('tquando').textContent = site.quando;
-  $('mpconta').textContent = site.mp ? 'Conectado: ' + site.mp + '. Para trocar, cole outro token.' : 'Ainda não conectado. Sem isso, ninguém consegue pagar.'; $('mpconta').className = site.mp ? '' : 'al';
+  $('mpconta').textContent = site.mp ? 'Conectado: ' + site.mp + '. Para trocar, cole outro token.' : 'Não conectado. Não precisa dele se a equipe confere os pagamentos.';
 };
+const carregaPag = async () => { const p = await api('pagamento'); for (const k of ['modo', 'pix', 'nome', 'cidade', 'whats', 'cartao']) $('g-' + k).value = p[k]; $('conf').hidden = p.modo !== 'auto'; pronto = !!(p.modo === 'auto' ? site.mp : p.pix || p.cartao); };
 const aba = n => { for (const i of [1, 2]) { $('t' + i).hidden = i !== n; $('tab' + i).className = i === n ? 'f' : ''; $('tab' + i).setAttribute('aria-pressed', i === n); } av(''); };
 $('tab1').onclick = () => aba(1); $('tab2').onclick = () => aba(2);
 const envia = (id, f) => { $(id).onsubmit = async e => { e.preventDefault(); const b = $(id).querySelector('button'); b.disabled = true; av('Salvando...'); try { av(await f()); } catch (x) { av(x.message); } b.disabled = false; $('av').scrollIntoView({ block: 'center' }); }; };
 envia('fsite', async () => { const o = Object.fromEntries(['quando', 'onde', 'musica', 'youtube'].map(k => [k, $('s-' + k).value])); await api('ajustes', 'POST', { ...o, preco: +$('s-preco').value, parcelas: +$('s-parcelas').value, abertas: $('s-abertas').value === 'sim' }); await carregaSite(); return 'Site atualizado.'; });
+envia('fpag', async () => { await api('pagamento', 'POST', Object.fromEntries(['modo', 'pix', 'nome', 'cidade', 'whats', 'cartao'].map(k => [k, $('g-' + k).value]))); await carregaPag(); return pronto ? 'Pagamento salvo.' : 'Salvo, mas ainda falta a chave Pix.'; });
 envia('fmp', async () => { const d = await api('mercadopago', 'POST', { token: $('token').value }); $('token').value = ''; await carregaSite(); return 'Mercado Pago conectado: ' + d.conta; });
 envia('fsenha', async () => { await api('senha', 'POST', { atual: $('atual').value, nova: $('nova').value }); $('fsenha').reset(); return 'Senha trocada.'; });
 const carrega = async () => { const d = await api('inscritos'); preco = d.preco; rows = d.inscritos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); $('login').hidden = true; $('app').hidden = false; pinta(); };
-const visiveis = () => { const q = nz($('busca').value), d = q.replace(/\D/g, ''), f = $('filtro').value; return rows.filter(r => !(f === 'pago' && r.status !== 'Pago' || f === 'falta' && r.status !== 'Pendente' || f === 'menor' && idade(r.nasc) >= 18) && (!q || nz(r.nome).includes(q) || d.length > 2 && r.fone.replace(/\D/g, '').includes(d))); };
+const visiveis = () => { const q = nz($('busca').value), d = q.replace(/\D/g, ''), f = $('filtro').value; return rows.filter(r => !(f === 'pago' && r.status !== 'Pago' || f === 'falta' && r.status !== 'Pendente' || f === 'avisou' && !(r.status === 'Pendente' && r.avisou) || f === 'menor' && idade(r.nasc) >= 18) && (!q || nz(r.nome).includes(q) || d.length > 2 && r.fone.replace(/\D/g, '').includes(d))); };
 const conta = () => ({ pg: rows.filter(r => r.status === 'Pago').length, pe: rows.filter(r => r.status === 'Pendente').length, men: rows.filter(r => idade(r.nasc) < 18) });
 const pinta = () => {
   const k = conta(), vs = visiveis(); $('n1').textContent = rows.length; $('n2').textContent = k.pg; $('n3').textContent = k.pe; $('n4').textContent = k.men.length;
   $('lista').replaceChildren(...vs.map(r => {
     const p = el('div', 'p'), a = el('div'), b = el('div'), c = el('div', 'a'), i = idade(r.nasc);
-    a.append(el('strong', '', r.nome), el('p', '', i + ' anos no retiro' + (r.fone ? ', ' + r.fone : '')), el('p', r.status === 'Devolvido' ? 'dev' : 's', r.status === 'Pago' ? 'Pago: ' + (r.forma || 'sem detalhe') : r.status === 'Devolvido' ? 'Pagamento devolvido' : 'Falta pagar'));
+    a.append(el('strong', '', r.nome), el('p', '', i + ' anos no retiro' + (r.fone ? ', ' + r.fone : '')), el('p', r.status === 'Devolvido' || r.status === 'Pendente' && r.avisou ? 'dev' : 's', r.status === 'Pago' ? 'Pago: ' + (r.forma || 'sem detalhe') : r.status === 'Devolvido' ? 'Pagamento devolvido' : r.avisou ? 'Avisou que pagou, confira' : 'Falta pagar'));
     if (i < 18) b.append(el('p', r.aut ? '' : 'al', 'Responsável: ' + (r.resp || 'não informado') + (r.resp_fone ? ', ' + r.resp_fone : '') + (r.aut ? ' (autorizou)' : ' (sem autorização)')));
     b.append(el('p', '', 'Emergência: ' + (r.emerg || 'não informado') + (r.emerg_fone ? ', ' + r.emerg_fone : '')), el('p', '', 'Saúde: ' + (r.saude || 'não informado')));
     if (r.status === 'Pendente') { const s = el('button', '', 'Marcar pago'); s.setAttribute('aria-label', 'Marcar como pago: ' + r.nome); s.onclick = async () => { s.disabled = true; try { await api('inscritos/' + r.id, 'PATCH', { status: 'Pago' }); await carrega(); av(r.nome + ' marcado como pago.'); } catch (e) { av(e.message); s.disabled = false; } }; c.append(s); }
@@ -51,7 +53,7 @@ $('ed').onsubmit = async e => { e.preventDefault(); const o = Object.fromEntries
 $('del').onclick = async () => { if (!conf) { conf = true; $('del').textContent = edit.status === 'Pago' ? 'Já pagou. Toque de novo para excluir' : 'Toque de novo para excluir'; return; } try { await api('inscritos/' + edit.id, 'DELETE'); $('ed').hidden = true; await carrega(); av('Inscrição excluída.'); } catch (x) { av(x.message); } };
 $('conf').onclick = async () => { $('conf').disabled = true; av('Conferindo no Mercado Pago...'); try { const v = Math.ceil(conta().pe / 10); for (let i = 0; i < v; i++) await api('conferir', 'POST'); await carrega(); av(v ? 'Pagamentos conferidos.' : 'Nenhum pagamento pendente.'); } catch (x) { av(x.message); } $('conf').disabled = false; };
 $('busca').oninput = pinta; $('filtro').onchange = pinta;
-$('login').onsubmit = async e => { e.preventDefault(); $('lerro').textContent = ''; $('lbt').disabled = true; try { await api('entrar', 'POST', { senha: $('senha').value.trim() }); $('senha').value = ''; esconde(); await carrega(); await carregaSite(); aba(site.mp ? 1 : 2); } catch (x) { $('lerro').textContent = x.message; } $('lbt').disabled = false; };
+$('login').onsubmit = async e => { e.preventDefault(); $('lerro').textContent = ''; $('lbt').disabled = true; try { await api('entrar', 'POST', { senha: $('senha').value.trim() }); $('senha').value = ''; esconde(); await carrega(); await carregaSite(); await carregaPag(); aba(pronto ? 1 : 2); } catch (x) { $('lerro').textContent = x.message; } $('lbt').disabled = false; };
 for (const b of document.querySelectorAll('.ver')) b.onclick = () => { const i = $(b.getAttribute('aria-controls')), v = i.type === 'password'; i.type = v ? 'text' : 'password'; b.textContent = v ? 'Esconder senha' : 'Mostrar senha'; b.setAttribute('aria-pressed', v); };
 $('sair').onclick = async () => { try { await api('sair', 'POST'); fora(); } catch (x) { av(x.message); } };
 const cel = s => { s = String(s ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
@@ -75,4 +77,4 @@ $('pdf').onclick = async () => {
   const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i).setFont('helvetica', 'normal').setFontSize(9).setTextColor(90, 77, 69); doc.text('Contém dados pessoais e de saúde. Uso só da equipe do retiro.', 12, 203); doc.text('Página ' + i + ' de ' + n, 285, 203, { align: 'right' }); }
   doc.save('inscricoes-retiro.pdf'); av('PDF gerado com ' + rows.length + (rows.length > 1 ? ' inscrições.' : ' inscrição.'));
 };
-(async () => { try { await carrega(); await carregaSite(); av(''); } catch (x) { fora(); if (x.message !== 'Entre com a senha.') $('lerro').textContent = x.message;} })();
+(async () => { try { await carrega(); await carregaSite(); await carregaPag(); av(''); } catch (x) { fora(); if (x.message !== 'Entre com a senha.') $('lerro').textContent = x.message;} })();

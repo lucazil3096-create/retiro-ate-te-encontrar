@@ -1,3 +1,4 @@
+import { chavePix, codigoPix, idPix } from './pix.js';
 const enc = new TextEncoder();
 const json = (d, status = 200, h = {}) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h } });
 class Erro extends Error { constructor(m, s = 400) { super(m); this.s = s; } }
@@ -7,6 +8,7 @@ const INICIAL = { sal: '6c8fcaa6a9239c9d5de7721ad1ae2e9253b364741836ffb176ff1370
 const ANTIGAS = ['f2d40981d6efe4d2f1955f5a7d56c61b73d0bdfe5908c79ea1cbf9f498e5fb09', '78e0637c070657405ba4a37287e439951330f0e9a95c71505bccd8b467a409f1'];
 // O que o painel pode mudar, com o valor inicial.
 const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Até Te Encontrar', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0', abertas: true };
+const PAG = { modo: 'manual', pix: '', nome: '', cidade: '', cartao: '', whats: '' };
 const preco = env => env.cfg.preco;
 const STATUS = ['Pendente', 'Pago', 'Devolvido'];
 const UUID = /^[0-9a-f-]{36}$/;
@@ -22,13 +24,17 @@ const prepara = env => tabelas ??= env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS tentativas (chave TEXT NOT NULL, quando INTEGER NOT NULL)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)'),
   env.DB.prepare('CREATE INDEX IF NOT EXISTS i_tent ON tentativas (chave, quando)'),
-]).catch(e => { tabelas = undefined; throw e; });
+]).then(async () => {
+  // Coluna criada depois da primeira versão.
+  const l = (await env.DB.prepare('PRAGMA table_info(inscritos)').all()).results;
+  if (!l.some(x => x.name === 'avisou')) await env.DB.prepare('ALTER TABLE inscritos ADD COLUMN avisou INTEGER').run().catch(e => { if (!/duplicate/i.test(e.message)) throw e; });
+}).catch(e => { tabelas = undefined; throw e; });
 
 // ---------- ajustes ----------
 async function carregaAjustes(env) {
   const o = {}; for (const l of (await env.DB.prepare('SELECT chave, valor FROM ajustes').all()).results) try { o[l.chave] = JSON.parse(l.valor); } catch {}
   if (o.senha && ANTIGAS.includes(o.senha.sal)) delete o.senha;
-  env.cfg = { ...PADRAO, ...o.site }; env.seg = o; env.MP_ACCESS_TOKEN = o.mp?.token || env.MP_ACCESS_TOKEN;
+  env.cfg = { ...PADRAO, ...o.site }; env.pag = { ...PAG, ...o.pag }; env.seg = o; env.MP_ACCESS_TOKEN = o.mp?.token || env.MP_ACCESS_TOKEN;
 }
 const grava = (env, k, v) => env.DB.prepare('INSERT INTO ajustes VALUES (?,?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor').bind(k, JSON.stringify(v)).run();
 function validaSite(b) {
@@ -37,6 +43,18 @@ function validaSite(b) {
   if (!(c.parcelas >= 1 && c.parcelas <= 12)) throw new Erro('As parcelas vão de 1 a 12.');
   if (!c.quando || !c.onde) throw new Erro('Preencha a data e o local.');
   if (c.youtube && !/^https:\/\/((www|m|music)\.)?(youtube\.com|youtu\.be)\//.test(c.youtube)) throw new Erro('Cole um link do YouTube que comece com https.');
+  return c;
+}
+
+function validaPag(b, env) {
+  const c = { modo: b.modo === 'auto' ? 'auto' : 'manual', pix: txt(b.pix, 80), nome: txt(b.nome, 60), cidade: txt(b.cidade, 40), cartao: txt(b.cartao, 400), whats: txt(b.whats, 25).replace(/\D/g, '') };
+  if (c.modo === 'auto' && !env.MP_ACCESS_TOKEN) throw new Erro('Para o automático, conecte antes o Mercado Pago.');
+  if (c.pix) {
+    c.pix = chavePix(c.pix); if (!c.pix) throw new Erro('Confira a chave Pix. Se for celular, comece com +55.');
+    if (!/[a-z]/i.test(c.nome) || !/[a-z]/i.test(c.cidade)) throw new Erro('Preencha o nome e a cidade de quem recebe o Pix.');
+  }
+  if (c.cartao && !(/^https:\/\/[^\s"'<>]+$/.test(c.cartao))) throw new Erro('O link do cartão precisa começar com https://');
+  if (c.whats) { if (c.whats.length === 10 || c.whats.length === 11) c.whats = '55' + c.whats; if (!/^55\d{10,11}$/.test(c.whats)) throw new Erro('Escreva o WhatsApp com DDD.'); }
   return c;
 }
 
@@ -163,6 +181,8 @@ async function admin(req, env, url, rota) {
   if (!await logado(env, req)) throw new Erro('Entre com a senha.', 401);
   if (rota === 'ajustes' && met === 'GET') return json({ ...env.cfg, mp: env.seg.mp ? env.seg.mp.conta : env.MP_ACCESS_TOKEN ? 'configurado na Vercel' : null });
   if (rota === 'ajustes' && met === 'POST') { await grava(env, 'site', validaSite(await corpo(req))); return json({ ok: true }); }
+  if (rota === 'pagamento' && met === 'GET') return json(env.pag);
+  if (rota === 'pagamento' && met === 'POST') { const p = validaPag(await corpo(req), env); await grava(env, 'pag', p); return json(p); }
   if (rota === 'mercadopago' && met === 'POST') {
     const token = txt((await corpo(req)).token, 300); if (!/^[A-Za-z0-9_-]{20,}$/.test(token)) throw new Erro('Este não parece um Access Token. Copie de novo no Mercado Pago.');
     const t = await fetch((env.MP_API || 'https://api.mercadopago.com') + '/users/me', { headers: { authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(15000) }).catch(() => null);
@@ -176,7 +196,7 @@ async function admin(req, env, url, rota) {
   }
   if (rota === 'senha' && met === 'POST') { const b = await corpo(req); await limita(env, req, 'login', 8, 15); if (!await confereSenha(env, b.atual)) throw new Erro('A senha atual está errada.', 400); await criaSenha(env, b.nova); return sessao(); }
   if (rota === 'inscritos' && met === 'GET')
-    return json({ preco: preco(env), inscritos: (await env.DB.prepare('SELECT id,criado,nome,nasc,fone,resp,resp_fone,aut,emerg,emerg_fone,saude,valor,status,forma,pagamento_id,pago_em FROM inscritos').all()).results });
+    return json({ preco: preco(env), inscritos: (await env.DB.prepare('SELECT id,criado,nome,nasc,fone,resp,resp_fone,aut,emerg,emerg_fone,saude,valor,status,forma,pagamento_id,pago_em,avisou FROM inscritos').all()).results });
   if (rota === 'inscritos' && met === 'POST') {
     const b = await corpo(req), f = ficha(b, true), st = STATUS.includes(b.status) ? b.status : 'Pendente', id = crypto.randomUUID();
     await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,status,forma,${COLS}) VALUES (?,?,?,?,?,${COLS.map(() => '?')})`).bind(id, Date.now(), preco(env), st, st === 'Pago' ? 'Marcado pela equipe' : '', ...COLS.map(c => f[c])).run();
@@ -218,19 +238,22 @@ async function api(req, env, url) {
       r = { id: crypto.randomUUID(), valor: preco(env) };
       await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,${COLS}) VALUES (?,?,?,${COLS.map(() => '?')})`).bind(r.id, Date.now(), r.valor, ...COLS.map(c => f[c])).run();
     }
-    let link = null; try { link = await linkDe(env, r, url.origin); } catch (e) { console.error(e.message); }
+    let link = null; if (env.pag.modo === 'auto') try { link = await linkDe(env, r, url.origin); } catch (e) { console.error(e.message); }
     return json({ id: r.id, link }, 201);
   }
-  const m = /^inscricao\/([0-9a-f-]{36})(\/pagar)?$/.exec(rota);
+  const m = /^inscricao\/([0-9a-f-]{36})(\/pagar|\/avisar)?$/.exec(rota);
   if (m) {
     let r = await pega(env, m[1]); if (!r) throw new Erro('Inscrição não encontrada.', 404);
-    if (m[2] && met === 'POST') { if (r.status === 'Pago') throw new Erro('Esta inscrição já está paga.', 409); return json({ link: await linkDe(env, r, url.origin) }); }
+    if (m[2] === '/avisar' && met === 'POST') { await env.DB.prepare("UPDATE inscritos SET avisou=? WHERE id=? AND status='Pendente' AND avisou IS NULL").bind(Date.now(), r.id).run(); return json({ ok: true }); }
+    if (m[2] === '/pagar' && met === 'POST') { if (env.pag.modo !== 'auto') throw new Erro('Pague pelos dados desta página.', 409); if (r.status === 'Pago') throw new Erro('Esta inscrição já está paga.', 409); return json({ link: await linkDe(env, r, url.origin) }); }
     if (!m[2] && met === 'GET') {
-      if (r.status === 'Pendente' && r.link && Date.now() - r.conferido > 8000) {
+      if (r.status === 'Pendente' && r.link && env.MP_ACCESS_TOKEN && Date.now() - r.conferido > 8000) {
         await env.DB.prepare('UPDATE inscritos SET conferido=? WHERE id=?').bind(Date.now(), r.id).run();
         try { await confere(env, r.id); r = await pega(env, r.id); } catch {}
       }
-      return json({ nome: r.nome.split(' ')[0], status: r.status, valor: r.valor });
+      const d = { nome: r.nome.split(' ')[0], status: r.status, valor: r.valor };
+      if (r.status === 'Pendente') { const p = env.pag; d.modo = p.modo; if (p.modo === 'manual') Object.assign(d, { avisou: !!r.avisou, pix: p.pix ? codigoPix({ chave: p.pix, nome: p.nome, cidade: p.cidade, valor: r.valor, id: idPix(r) }) : null, recebe: p.nome, cartao: p.cartao || null, whats: p.whats || null, inscrito: r.nome }); }
+      return json(d);
     }
   }
   if (rota === 'mp/aviso' && met === 'POST') {

@@ -75,3 +75,5 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:500 15px/1.5 Montserrat,san
 @keyframes chama{0%,70%,100%{transform:none}82%{transform:scale(1.035)}}
 #escolhe{position:relative;display:block;margin-top:10px;padding:12px;border:2px dashed #fff;border-radius:12px;cursor:pointer}#capa #arquivo{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}#escolhe:focus-within{outline:3px solid #fff;outline-offset:2px}
 .equipe{text-align:center;margin:36px 0 0}.equipe a{display:inline-block;padding:10px;color:var(--soft)}
+summary{cursor:pointer;padding:14px 0;font-weight:700}#qr{display:block;width:min(100%,280px);height:auto;margin:4px auto 12px;border-radius:10px}#manual p{margin:0}#manual [role=status]{margin-top:12px;font-weight:700}
+.esc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}.esc button{min-height:52px;padding:8px;border:2px solid var(--ink);border-radius:12px;background:transparent;color:var(--ink);font:700 16px/1.2 Montserrat,sans-serif;cursor:pointer}.esc [aria-pressed=true]{background:var(--ink);color:#fff}
