@@ -271,3 +271,8 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus{background:whi
 .tirar{min-height:44px;padding:8px 0;border:0;background:none;color:var(--ink);font:500 15px system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 .resumo p{display:flex;justify-content:space-between;gap:16px;margin:0;padding:10px 0;border-bottom:1px solid var(--line)}.resumo b{white-space:nowrap}
 .resumo .tot{border:0;padding-bottom:0;font-size:20px;font-weight:700}
+
+.realiza{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:16px}
+.realiza span{color:#ded4cb;font-size:13px;font-weight:600}
+.realiza img{width:auto;height:84px;padding-left:16px;border-left:1px solid #45464a;box-sizing:content-box}
+@media(max-height:640px){.realiza{margin-top:12px}.realiza img{height:64px}}
