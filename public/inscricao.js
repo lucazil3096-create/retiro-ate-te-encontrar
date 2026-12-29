@@ -44,9 +44,7 @@ $('f').addEventListener('submit', async e => {
   if (!fone('efone')) return falha('efone', 'Escreva o telefone do contato com DDD.');
   if (etapa===1) return mostraEtapa(2);
   const cfg=oferta || await SITE;
-  const camisa=cfg?.vender && $('adicionar').checked ? {cor:v('cor'),tamanho:v('tam')} : null;
-  if(camisa&&!camisa.cor)return falha('cor','Escolha a cor.');
-  if(camisa&&!camisa.tamanho)return falha('tam','Escolha o tamanho.');
+  const camisa=cfg?.vender ? pedido : null;
   const total=cfg?valorPedido(cfg):undefined;
   const pag = document.querySelector('[name=pag]:checked'); if (!pag) return falha('online', 'Escolha como você vai pagar.');
   livre(false);
@@ -127,12 +125,19 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
   document.querySelectorAll('.chamada, .toca, dl, .etapas').forEach(el=>{ el.classList.add('animar'); io.observe(el); });
 }
 
-function valorPedido(c){return Math.round((c.preco+(c.vender&&$('adicionar').checked?c.camiseta:0))*100)/100}
-let oferta=null;
+// ---------- Camiseta (opcional) ----------
+// Só entra no pedido quando a pessoa toca em um tamanho.
+let oferta=null, pedido=null, corAtual='Preta', costas=false;
+function valorPedido(c){return Math.round((c.preco+(c.vender&&pedido?c.camiseta:0))*100)/100}
 async function mostrarCamiseta(c){
-  const retry=$('recarregar');
+  const retry=$('recarregar'), reais=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   retry.hidden=true;
-  if(c?.vender===false){$('loja').hidden=true;return}
+  const resumo=()=>{
+    $('resumo').hidden=false;$('r-ins').textContent=reais(c.preco);$('r-linha').hidden=!pedido;
+    if(pedido){$('r-cam').textContent='Camiseta '+pedido.cor.toLowerCase()+', '+pedido.tamanho;$('r-val').textContent=reais(c.camiseta)}
+    $('soma').textContent=reais(valorPedido(c));
+  };
+  if(c?.vender===false){$('loja').hidden=true;oferta=c;pedido=null;if(c.preco>0)resumo();return}
   if(!c?.vender || !(c.camiseta>0) || !(c.preco>0)){
     $('adicional').textContent='Não foi possível carregar a opção de camiseta.';
     retry.hidden=false;
@@ -146,25 +151,23 @@ async function mostrarCamiseta(c){
     };
     return;
   }
-  oferta=c;
-  $('adicionar').disabled=false;
-  const reais=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-  $('loja').hidden=false;
-  for(const k of ['preta','bege']){
-    const foto=$(k), frente=c.fotos?.[k]||k+'.webp';
-    foto.src=frente;
-    if(c.fotos?.[k+'Verso']){
-      const btn=document.createElement('button');
-      btn.type='button';btn.textContent='Ver costas';
-      btn.onclick=()=>{const costas=btn.textContent==='Ver costas';foto.src=costas?c.fotos?.[k+'Verso']:frente;btn.textContent=costas?'Ver frente':'Ver costas'};
-      foto.parentElement.append(btn);
-    }
-  }
-  $('adicional').textContent='Adicionar camiseta por '+reais(c.camiseta);
-  const atualiza=()=>{
-    $('variantes').hidden=!$('adicionar').checked;
-    $('soma').textContent='Total da inscrição'+($('adicionar').checked?' com camiseta':'')+'  '+reais(valorPedido(c));
+  oferta=c;$('loja').hidden=false;$('variantes').hidden=false;
+  $('adicional').textContent=reais(c.camiseta)+' cada.';
+  const src=(cor,verso)=>{const k=cor.toLowerCase();return verso?c.fotos?.[k+'Verso']:c.fotos?.[k]||k+'.webp'};
+  for(const cor of ['Preta','Bege'])$(cor.toLowerCase()).src=src(cor);
+  const pinta=()=>{
+    const temVerso=!!src(corAtual,true);if(!temVerso)costas=false;
+    $('foto').src=src(corAtual,costas);$('foto').alt='Camiseta '+corAtual.toLowerCase()+' do retiro Até Te Encontrar, '+(costas?'costas':'frente');
+    $('lado').hidden=!temVerso;$('lado').textContent=costas?'Ver frente':'Ver costas';
+    for(const b of document.querySelectorAll('[data-cor]'))b.setAttribute('aria-pressed',b.dataset.cor===corAtual);
+    for(const b of $('tams').children)b.setAttribute('aria-pressed',b.textContent===pedido?.tamanho);
+    $('dica').textContent=pedido?'Camiseta '+pedido.cor.toLowerCase()+', tamanho '+pedido.tamanho+', adicionada.':'Toque no tamanho para adicionar. Se não quiser, é só seguir.';
+    $('dica').classList.toggle('sim',!!pedido);$('tirar').hidden=!pedido;resumo();
   };
-  $('adicionar').onchange=atualiza;atualiza();
+  for(const b of document.querySelectorAll('[data-cor]'))b.onclick=()=>{corAtual=b.dataset.cor;costas=false;if(pedido)pedido={...pedido,cor:corAtual};pinta()};
+  $('tams').replaceChildren(...['PP','P','M','G','GG','XG','XGG'].map(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{pedido={cor:corAtual,tamanho:t};pinta()};return b}));
+  $('lado').onclick=()=>{costas=!costas;pinta()};
+  $('tirar').onclick=()=>{pedido=null;pinta();$('tams').firstChild.focus({preventScroll:true})};
+  pinta();
 }
 SITE.then(mostrarCamiseta);
