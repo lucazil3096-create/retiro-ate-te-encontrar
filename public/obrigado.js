@@ -7,12 +7,15 @@ const manda = async (escolha) => {
   if (!r.ok) throw Error(d.erro || 'Não foi possível atualizar o pagamento.');
   return d;
 };
+const reais = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const pinta = () => {
   const din = escolha === 'dinheiro';
   $('manual').hidden = false;
   $('t').textContent = din ? 'Inscrição registrada!' : 'Aguardando pagamento';
   $('x').textContent = din ? atual.nome + ', seus dados estão salvos.' : atual.nome + ', conclua o pagamento para confirmar sua inscrição.';
-  $('vdin').textContent = atual.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  $('vdin').textContent = reais(atual.valor);
+  $('pedido').hidden = !atual.camisa;
+  if (atual.camisa) { $('p-ins').textContent = reais(atual.valor - atual.camisa_total); $('p-cam').textContent = 'Camisetas: ' + atual.camisa; $('p-cv').textContent = reais(atual.camisa_total); $('p-tot').textContent = reais(atual.valor); }
   $('bdin').hidden = !din;
   $('bauto').hidden = din;
   for (const b of $('esc').children) b.setAttribute('aria-pressed', b.dataset.e === escolha);
@@ -45,6 +48,17 @@ for (const b of $('esc').children) b.onclick = async () => {
     escolha = b.dataset.e; pinta();
   } catch (e) { $('x').textContent = e.message; }
   finally { for (const btn of $('esc').children) btn.disabled = false; }
+};
+let certeza = false;
+$('semcam').onclick = async () => {
+  if (!certeza) { certeza = true; $('semcam').textContent = 'Toque de novo para tirar a camiseta'; return; }
+  $('semcam').disabled = true; $('ecam').hidden = true;
+  try {
+    const r = await fetch(base + '/sem-camiseta', { method: 'POST' }), d = await r.json();
+    if (!r.ok) throw Error(d.erro);
+    atual = { ...atual, valor: d.valor, camisa: null }; pinta(); $('x').textContent = 'Camiseta cancelada. Sua inscrição no retiro continua, por ' + reais(d.valor) + '.';
+  } catch (e) { $('ecam').textContent = e.message || 'Não foi possível tirar agora. Tente de novo.'; $('ecam').hidden = false; }
+  certeza = false; $('semcam').textContent = 'Não quero mais a camiseta'; $('semcam').disabled = false;
 };
 $('pagar').onclick = gera;
 addEventListener('pageshow', () => { $('pagar').disabled = false; });

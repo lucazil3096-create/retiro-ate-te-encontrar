@@ -35,7 +35,7 @@ const pinta = () => {
   const cartao = r => {
     const p = el('div', 'p'), a = el('div'), b = el('div'), c = el('div', 'a'), i = idade(r.nasc);
     a.append(el('strong', '', r.nome), el('p', '', i + ' anos no retiro' + (r.fone ? ', ' + r.fone : '')), el('p', r.status === 'Devolvido' || r.status === 'Pendente' && r.avisou ? 'dev' : 's', r.status === 'Pago' ? 'Pago: ' + (r.forma || 'sem detalhe') : falta(r)));
-    if(r.camisa) a.append(el('strong','','Camiseta '+tamanhoDe(r)+' · Total '+Number(r.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})));
+    if(r.camisa) a.append(el('strong','','Camisetas: '+pedidoDe(r)+' · Total '+Number(r.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})));
     if (i < 18) b.append(el('p', r.aut ? '' : 'al', 'Responsável: ' + (r.resp || 'não informado') + (r.resp_fone ? ', ' + r.resp_fone : '') + (r.aut ? ' (autorizou)' : ' (sem autorização)')));
     b.append(el('p', '', 'Emergência: ' + (r.emerg || 'não informado') + (r.emerg_fone ? ', ' + r.emerg_fone : '')), el('p', '', 'Saúde: ' + (r.saude || 'não informado')));
     if (r.status === 'Pendente' && (r.escolha === 'dinheiro' || r.avisou)) { const s = el('button', '', 'Marcar pago'); s.setAttribute('aria-label', 'Marcar como pago: ' + r.nome); s.onclick = async () => { s.disabled = true; try { await api('inscritos/' + r.id, 'PATCH', { status: 'Pago' }); await carrega(); av(r.nome + ' agora está em Inscritos.'); } catch (e) { av(e.message); s.disabled = false; } }; c.append(s); }
@@ -154,23 +154,25 @@ function fotosSite(){
   }
 }
 
-// O pedido é guardado como 'Bege M'. Só existe uma cor, então mostra só o tamanho.
-function tamanhoDe(r){return String(r.camisa||'').split(' ').pop()}
+// O pedido é guardado como '2 M, 1 G'. Os primeiros foram guardados como 'Bege M'.
+const pecas=r=>String(r.camisa||'').split(', ').filter(Boolean).map(x=>{const a=x.split(' ');return [a.pop(),+a[0]||1]});
+const pedidoDe=r=>pecas(r).map(([t,n])=>n+' '+t).join(', ');
 function pdfCamisetas(lista){
   const doc=new window.jspdf.jsPDF({format:'a4'});
   const pedidos=lista.filter(r=>r.camisa&&['Pago','Pendente'].includes(r.status));
   if(!pedidos.length)return null;
-  const pagos=pedidos.filter(r=>r.status==='Pago').length;
+  const soma=(l,t)=>l.reduce((s,r)=>s+pecas(r).reduce((a,[x,n])=>a+(!t||x===t?n:0),0),0);
+  const total=soma(pedidos),pagos=soma(pedidos.filter(r=>r.status==='Pago'));
   const estilo={margin:{left:12,right:12,top:23,bottom:16},styles:{fontSize:10,cellPadding:2.4,valign:'middle'},bodyStyles:{textColor:[24,20,18]},headStyles:{fillColor:[64,42,32]},alternateRowStyles:{fillColor:[249,245,238]},rowPageBreak:'avoid'};
   doc.setFont('helvetica','bold').setFontSize(20).text('Pedidos de camisetas',12,30);
-  doc.setFontSize(11).text(pedidos.length+' peças     /     '+pagos+' pagas     /     '+(pedidos.length-pagos)+' pendentes',12,40);
+  doc.setFontSize(11).text('Camisetas: '+total+'     Pagas: '+pagos+'     Pendentes: '+(total-pagos),12,40);
   const grade=['PP','P','M','G','GG','XG','XGG'].map(t=>{
-    const conta=status=>pedidos.filter(r=>tamanhoDe(r)===t&&r.status===status).length;
+    const conta=status=>soma(pedidos.filter(r=>r.status===status),t);
     const pg=conta('Pago'),pe=conta('Pendente');
     return [t,pg,pe,pg+pe];
   }).filter(l=>l[3]);
   doc.autoTable({...estilo,startY:47,head:[['Tamanho','Pagas','Pendentes','Total']],body:grade,foot:[['Total',...[1,2,3].map(i=>grade.reduce((s,l)=>s+l[i],0))]],footStyles:{fillColor:[129,68,36]}});
-  doc.autoTable({...estilo,startY:doc.lastAutoTable.finalY+10,head:[['Nome','Telefone / WhatsApp','Tamanho','Pagamento','Entregue']],body:pedidos.map(r=>[r.nome,r.fone||'Sem telefone',tamanhoDe(r),r.status,'']),columnStyles:{0:{cellWidth:58},1:{cellWidth:41}},didDrawCell:d=>{if(d.section==='body'&&d.column.index===4)doc.setDrawColor(75).rect(d.cell.x+d.cell.width/2-2.5,d.cell.y+d.cell.height/2-2.5,5,5)}});
+  doc.autoTable({...estilo,startY:doc.lastAutoTable.finalY+10,head:[['Nome','Telefone / WhatsApp','Pedido','Pagamento','Entregue']],body:pedidos.map(r=>[r.nome,r.fone||'Sem telefone',pedidoDe(r),r.status,'']),columnStyles:{0:{cellWidth:58},1:{cellWidth:41}},didDrawCell:d=>{if(d.section==='body'&&d.column.index===4)doc.setDrawColor(75).rect(d.cell.x+d.cell.width/2-2.5,d.cell.y+d.cell.height/2-2.5,5,5)}});
   const n=doc.getNumberOfPages();
   for(let i=1;i<=n;i++){
     doc.setPage(i);doc.setTextColor(96,58,34).setFontSize(10).text('ATÉ TE ENCONTRAR   /   CAMISETAS',12,14).text(new Date().toLocaleDateString('pt-BR'),198,14,{align:'right'}).text('Uso da equipe',12,288).text(i+' / '+n,198,288,{align:'right'});
