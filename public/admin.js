@@ -81,7 +81,7 @@ $('pdf').onclick = async () => {
     if (!l.length) { doc.setFont('helvetica', 'normal').setFontSize(10).text('Ninguém aqui por enquanto.', 12, yy + 6); yy += 16; continue; }
   doc.autoTable({ startY: yy + 3, margin: { left: 12, right: 12, top: 14, bottom: 16 }, theme: 'grid', rowPageBreak: 'avoid',
     head: [['Nº', 'Nome', 'Nascimento', 'WhatsApp', 'Responsável', 'Emergência', 'Saúde', 'Pagamento']],
-    body: l.map((r, i) => { const a = idade(r.nasc); return [i + 1, r.nome, junta(br(r.nasc), a + ' anos'), r.fone, a < 18 ? junta(r.resp || 'Não informado', r.resp_fone, r.aut ? 'Autorizou' : 'SEM AUTORIZAÇÃO') : '-', junta(r.emerg, r.emerg_fone), r.saude, r.status === 'Pago' ? junta('PAGO', r.forma) : falta(r)].map(lim); }),
+    body: l.map((r, i) => { const a = idade(r.nasc); return [i + 1, r.nome, junta(br(r.nasc), a + ' anos'), r.fone, a < 18 ? junta(r.resp || 'Não informado', r.resp_fone, r.aut ? 'Autorizou' : 'SEM AUTORIZAÇÃO') : '-', junta(r.emerg, r.emerg_fone), r.saude || 'Não informado', r.status === 'Pago' ? junta('PAGO', r.forma) : falta(r)].map(lim); }),
     styles: { font: 'helvetica', fontSize: 9, cellPadding: 2, textColor: [29, 23, 20], lineColor: [143, 129, 120], lineWidth: .1, overflow: 'linebreak' }, headStyles: { fillColor: [29, 23, 20], textColor: 255, fontStyle: 'bold' },
     columnStyles: { 0: { cellWidth: 10 }, 1: { cellWidth: 45, fontStyle: 'bold' }, 2: { cellWidth: 24 }, 3: { cellWidth: 30 }, 4: { cellWidth: 42 }, 5: { cellWidth: 40 }, 7: { cellWidth: 28 } } });
     yy = doc.lastAutoTable.finalY + 12;

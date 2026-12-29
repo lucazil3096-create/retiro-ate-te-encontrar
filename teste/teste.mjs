@@ -62,6 +62,7 @@ try {
   assert.equal((await aviso(999)).s, 200); assert.equal(await st(id), 'Pendente', 'aviso falso não vale');
   delete pags[1]; paga(2, id); await aviso(2); assert.equal(await st(id), 'Pago');
   assert.equal((await c('inscricao', 'POST', F)).s, 409); assert.equal((await c(`inscricao/${id}/escolher`, 'POST', { escolha: 'pix' })).s, 409);
+  const ss = await c('inscricao', 'POST', { ...F, nome: 'Sem Saude', saude: '', escolha: 'dinheiro' }); assert.equal(ss.s, 201, 'saúde é opcional'); await (await import('../src/banco.js')).DB.prepare('DELETE FROM inscritos WHERE id=?').bind(ss.d.id).run();
   // ---- dinheiro e troca de forma ----
   assert.equal((await c('inscricao', 'POST', { ...F, nome: 'Sem Forma', escolha: '' })).s, 400);
   const np = prefs.length, dn = await c('inscricao', 'POST', { ...F, nome: 'Paga Dinheiro', escolha: 'dinheiro' }); assert.equal(dn.d.link, null); assert.equal(prefs.length, np); assert.equal((await c('inscricao/' + dn.d.id)).d.escolha, 'dinheiro');

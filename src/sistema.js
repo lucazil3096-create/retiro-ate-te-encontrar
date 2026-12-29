@@ -97,7 +97,6 @@ function ficha(b, admin) {
   if (i < 18) { if (!f.resp || !foneOk(f.resp_fone) || !f.aut) throw new Erro('Preencha os dados e a autorização do responsável.'); }
   else { f.resp = ''; f.resp_fone = ''; f.aut = 0; }
   if (!f.emerg || !foneOk(f.emerg_fone)) throw new Erro('Preencha o contato de emergência.');
-  if (!f.saude) throw new Erro('Conte os cuidados de saúde ou escreva "nenhum".');
   if (!f.escolha) throw new Erro('Escolha a forma de pagamento.');
   if (b.concordo !== true) throw new Erro('Marque a concordância com o uso dos dados.');
   return f;

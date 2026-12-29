@@ -20,7 +20,6 @@ $('f').addEventListener('submit', async e => {
   }
   if (!v('enome')) return falha('enome', 'Escreva o nome do contato de emergência.');
   if (!fone('efone')) return falha('efone', 'Escreva o telefone do contato com DDD.');
-  if (!v('saude')) return falha('saude', 'Conte os cuidados de saúde ou escreva "nenhum".');
   const pag = document.querySelector('[name=pag]:checked'); if (!pag) return falha('pix', 'Escolha como você vai pagar.');
   if (!$('lgpd').checked) return falha('lgpd', 'Marque a concordância com o uso dos dados.');
   livre(false);
