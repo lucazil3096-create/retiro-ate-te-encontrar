@@ -1,6 +1,7 @@
 const enc = new TextEncoder();
 const json = (d, status = 200, h = {}) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h } });
 class Erro extends Error { constructor(m, s = 400) { super(m); this.s = s; } }
+const preco = env => +env.PRECO || 150; // valor da inscrição em reais
 const STATUS = ['Pendente', 'Pago', 'Devolvido'];
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -18,7 +19,7 @@ const prepara = env => tabelas ??= env.DB.batch([
 
 // ---------- limites de uso ----------
 async function limita(env, req, tipo, max, minutos) {
-  const chave = tipo + ':' + (req.headers.get('cf-connecting-ip') || 'local'), agora = Date.now();
+  const chave = tipo + ':' + ((req.headers.get('x-real-ip') || 'local')), agora = Date.now();
   const r = await env.DB.prepare('SELECT COUNT(*) n FROM tentativas WHERE chave=? AND quando>?').bind(chave, agora - minutos * 6e4).first();
   if (r.n >= max) throw new Erro('Muitas tentativas. Espere alguns minutos e tente de novo.', 429);
   await env.DB.batch([
@@ -67,6 +68,8 @@ async function mp(env, caminho, opt = {}) {
   return r.json();
 }
 async function linkDe(env, r, origem) {
+  // O Mercado Pago precisa do endereço principal: os de prévia da Vercel são fechados.
+  if (env.VERCEL_PROJECT_PRODUCTION_URL) origem = 'https://' + env.VERCEL_PROJECT_PRODUCTION_URL;
   if (r.link) return r.link;
   const volta = origem + '/obrigado?id=' + r.id;
   const p = await mp(env, '/checkout/preferences', { method: 'POST', headers: { 'x-idempotency-key': crypto.randomUUID() }, body: JSON.stringify({
@@ -114,7 +117,7 @@ async function admin(req, env, url, rota) {
   const met = req.method;
   if (met !== 'GET' && req.headers.get('origin') !== url.origin) throw new Erro('Origem inválida.', 403);
   if (rota === 'entrar' && met === 'POST') {
-    if (!senhaOk(env)) throw new Erro('Configure a ADMIN_SENHA com pelo menos 10 caracteres na Cloudflare.', 503);
+    if (!senhaOk(env)) throw new Erro('Configure a ADMIN_SENHA com pelo menos 10 caracteres na Vercel.', 503);
     const b = await corpo(req); await limita(env, req, 'login', 8, 15);
     if (!igual(await hmac('x', String(b.senha || '')), await hmac('x', env.ADMIN_SENHA))) throw new Erro('Senha errada.', 401);
     const fim = Date.now() + 432e5;
@@ -123,14 +126,14 @@ async function admin(req, env, url, rota) {
   if (rota === 'sair' && met === 'POST') return json({ ok: true }, 200, { 'set-cookie': cookie('', 0) });
   if (!await logado(env, req)) throw new Erro('Entre com a senha.', 401);
   if (rota === 'inscritos' && met === 'GET')
-    return json({ preco: +env.PRECO, inscritos: (await env.DB.prepare('SELECT id,criado,nome,nasc,fone,resp,resp_fone,aut,emerg,emerg_fone,saude,valor,status,forma,pagamento_id,pago_em FROM inscritos').all()).results });
+    return json({ preco: preco(env), inscritos: (await env.DB.prepare('SELECT id,criado,nome,nasc,fone,resp,resp_fone,aut,emerg,emerg_fone,saude,valor,status,forma,pagamento_id,pago_em FROM inscritos').all()).results });
   if (rota === 'inscritos' && met === 'POST') {
     const b = await corpo(req), f = ficha(b, true), st = STATUS.includes(b.status) ? b.status : 'Pendente', id = crypto.randomUUID();
-    await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,status,forma,${COLS}) VALUES (?,?,?,?,?,${COLS.map(() => '?')})`).bind(id, Date.now(), +env.PRECO, st, st === 'Pago' ? 'Marcado pela equipe' : '', ...COLS.map(c => f[c])).run();
+    await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,status,forma,${COLS}) VALUES (?,?,?,?,?,${COLS.map(() => '?')})`).bind(id, Date.now(), preco(env), st, st === 'Pago' ? 'Marcado pela equipe' : '', ...COLS.map(c => f[c])).run();
     return json({ id }, 201);
   }
   if (rota === 'conferir' && met === 'POST') {
-    // Os menos conferidos primeiro, em blocos de 10 (limite do plano gratuito).
+    // Os menos conferidos primeiro, em blocos de 10.
     const l = (await env.DB.prepare("SELECT id FROM inscritos WHERE status='Pendente' ORDER BY conferido LIMIT 10").all()).results;
     for (const r of l) { await confere(env, r.id); }
     if (l.length) await env.DB.batch(l.map(r => env.DB.prepare('UPDATE inscritos SET conferido=? WHERE id=?').bind(Date.now(), r.id)));
@@ -160,7 +163,7 @@ async function api(req, env, url) {
     if (r?.status === 'Pago') throw new Erro('Já existe uma inscrição paga com esses dados.', 409);
     if (r) await env.DB.prepare(`UPDATE inscritos SET ${COLS.map(c => c + '=?')} WHERE id=?`).bind(...COLS.map(c => f[c]), r.id).run();
     else {
-      r = { id: crypto.randomUUID(), valor: +env.PRECO };
+      r = { id: crypto.randomUUID(), valor: preco(env) };
       await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,${COLS}) VALUES (?,?,?,${COLS.map(() => '?')})`).bind(r.id, Date.now(), r.valor, ...COLS.map(c => f[c])).run();
     }
     let link = null; try { link = await linkDe(env, r, url.origin); } catch (e) { console.error(e.message); }
@@ -197,11 +200,7 @@ async function fetchPagamento(env, id) {
   return r.json();
 }
 
-export default {
-  async fetch(req, env) {
-    const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-    try { return await api(req, env, url); }
-    catch (e) { if (e instanceof Erro) return json({ erro: e.message }, e.s); console.error(e); return json({ erro: 'Algo deu errado. Tente de novo.' }, 500); }
-  },
-};
+export default async function sistema(req, env, url) {
+  try { return await api(req, env, url); }
+  catch (e) { if (e instanceof Erro) return json({ erro: e.message }, e.s); console.error(e); return json({ erro: 'Algo deu errado. Tente de novo.' }, 500); }
+}

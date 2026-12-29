@@ -1,5 +1,5 @@
 // Sobe o sistema com um Mercado Pago de mentira e percorre o caminho inteiro.
-import http from 'node:http'; import { spawn } from 'node:child_process'; import { writeFileSync, rmSync } from 'node:fs'; import assert from 'node:assert/strict';
+import http from 'node:http'; import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'; import assert from 'node:assert/strict';
 const pags = {}, prefs = []; let cai = false;
 const mp = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); q.on('end', () => {
   const u = new URL(q.url, 'http://x'), ok = (d, s = 200) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(d)); };
@@ -7,16 +7,28 @@ const mp = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); 
   if (u.pathname === '/checkout/preferences') { prefs.push(JSON.parse(b)); return ok({ init_point: 'https://mp.exemplo/' + prefs.length }, 201); }
   if (u.pathname === '/v1/payments/search') return ok({ results: Object.values(pags).filter(p => p.external_reference === u.searchParams.get('external_reference')) });
   const p = pags[u.pathname.split('/').pop()]; ok(p || {}, p ? 200 : 404); }); }).listen(8799);
-rmSync('.teste', { recursive: true, force: true }); writeFileSync('.dev.vars', 'MP_ACCESS_TOKEN=TESTE\nADMIN_SENHA=senha-de-teste-123\nMP_API=http://127.0.0.1:8799\n');
-const w = spawn('npx', ['wrangler', 'dev', '--port', '8788', '--ip', '127.0.0.1', '--persist-to', '.teste'], { stdio: 'pipe', detached: true, env: { ...process.env, HTTP_PROXY: '', HTTPS_PROXY: '', http_proxy: '', https_proxy: '', CI: '1' } }); let log = ''; w.stdout.on('data', d => log += d); w.stderr.on('data', d => log += d);
-const B = 'http://127.0.0.1:8788', dorme = t => new Promise(r => setTimeout(r, t)); let ck = '';
+rmSync('.teste', { recursive: true, force: true }); mkdirSync('.teste');
+Object.assign(process.env, { MP_ACCESS_TOKEN: 'TESTE', ADMIN_SENHA: 'senha-de-teste-123', MP_API: 'http://127.0.0.1:8799', TURSO_DATABASE_URL: 'file:.teste/banco.db' });
+const api = await import('../api/index.js'), tipos = { html: 'text/html', js: 'text/javascript', css: 'text/css', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2' };
+const cab = Object.fromEntries(JSON.parse(readFileSync('vercel.json')).headers[0].headers.map(h => [h.key, h.value]));
+// Imita a Vercel: páginas de public/ e /api/* reescrito para api/index.
+const w = http.createServer((q, r) => { const l = []; q.on('data', c => l.push(c)); q.on('end', async () => {
+  const u = new URL(q.url, 'http://x');
+  if (u.pathname.startsWith('/api/')) {
+    u.searchParams.set('rota', u.pathname.slice(5)); const h = { ...q.headers, 'x-forwarded-proto': 'http' }; delete h['content-length']; delete h.connection; delete h['transfer-encoding'];
+    const s = await api[q.method](new Request('http://x/api/index?' + u.searchParams, { method: q.method, headers: h, body: l.length ? Buffer.concat(l) : undefined }));
+    r.writeHead(s.status, Object.fromEntries(s.headers)); return r.end(Buffer.from(await s.arrayBuffer()));
+  }
+  let f = 'public' + (u.pathname === '/' ? '/index.html' : u.pathname); if (!existsSync(f)) f += '.html';
+  if (!existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { ...cab, 'content-type': tipos[f.split('.').pop()] || 'application/octet-stream' }); r.end(readFileSync(f)); }); }).listen(8788);
+const B = 'http://127.0.0.1:8788'; let ck = '';
 const c = async (rota, method = 'GET', b, h = {}) => { const r = await fetch(B + '/api/' + rota, { method, headers: { origin: B, cookie: ck, ...(b ? { 'content-type': 'application/json' } : {}), ...h }, body: b && JSON.stringify(b) }); return { s: r.status, d: await r.json(), h: r.headers }; };
 const aviso = id => c('mp/aviso', 'POST', { type: 'payment', data: { id } });
 const paga = (id, ref, o = {}) => { pags[id] = { id, external_reference: ref, status: 'approved', currency_id: 'BRL', transaction_amount: 150, payment_method_id: 'pix', payment_type_id: 'bank_transfer', ...o }; };
 const F = { nome: 'Jovem de Teste', nasc: '2010-02-07', fone: '(21) 99999-5555', resp: 'Mãe de Teste', resp_fone: '21999995556', aut: true, emerg: 'Tia', emerg_fone: '21999995557', saude: 'nenhum', concordo: true };
 let falhou;
 try {
-  for (let i = 0; i < 60; i++) { try { await fetch(B); break; } catch { await dorme(500); } }
   assert.equal((await c('admin/inscritos')).s, 401);
   assert.equal((await c('inscricao', 'POST', { ...F, aut: false })).s, 400);
   assert.equal((await c('inscricao', 'POST', { ...F, nasc: '2010-02-31' })).s, 400);
@@ -43,4 +55,4 @@ try {
   if (process.env.TELAS) await (await import(process.env.TELAS)).default(B);
   ck = ''; for (let i = 0; i < 8; i++) await c('admin/entrar', 'POST', { senha: 'x' }); assert.equal((await c('admin/entrar', 'POST', { senha: 'x' })).s, 429);
   console.log('Tudo certo.');
-} catch (e) { falhou = 1; console.error(e, log.slice(-2500)); } finally { try { process.kill(-w.pid); } catch {} mp.close(); rmSync('.dev.vars', { force: true }); rmSync('.teste', { recursive: true, force: true }); process.exit(falhou || 0); }
+} catch (e) { falhou = 1; console.error(e); } finally { w.close(); mp.close(); rmSync('.teste', { recursive: true, force: true }); process.exit(falhou || 0); }
