@@ -28,7 +28,7 @@ const c = async (rota, method = 'GET', b, h = {}) => { const r = await fetch(B +
 const aviso = id => c('mp/aviso', 'POST', { type: 'payment', data: { id } });
 const paga = (id, ref, o = {}) => { pags[id] = { id, external_reference: ref, status: 'approved', currency_id: 'BRL', transaction_amount: 150, payment_method_id: 'pix', payment_type_id: 'bank_transfer', ...o }; };
 async function zera() { (await import('../src/banco.js')).DB.prepare('DELETE FROM tentativas').run(); }
-const F = { nome: 'Jovem de Teste', nasc: '2010-02-07', fone: '(21) 99999-5555', resp: 'Mãe de Teste', resp_fone: '21999995556', aut: true, emerg: 'Tia', emerg_fone: '21999995557', saude: 'nenhum', concordo: true };
+const F = { nome: 'Jovem de Teste', nasc: '2010-02-07', fone: '(21) 99999-5555', resp: 'Mãe de Teste', resp_fone: '21999995556', aut: true, emerg: 'Tia', emerg_fone: '21999995557', saude: 'nenhum', escolha: 'pix', concordo: true };
 let falhou;
 try {
   assert.equal((await c('admin/inscritos')).s, 401); assert.equal((await c('admin/ajustes')).s, 401); assert.equal((await c('admin/ajustes', 'POST', {})).s, 401);
@@ -61,7 +61,12 @@ try {
   paga(1, id, { transaction_amount: 1 }); await aviso(1); assert.equal(await st(id), 'Pendente', 'valor menor não vale');
   assert.equal((await aviso(999)).s, 200); assert.equal(await st(id), 'Pendente', 'aviso falso não vale');
   delete pags[1]; paga(2, id); await aviso(2); assert.equal(await st(id), 'Pago');
-  assert.equal((await c('inscricao', 'POST', F)).s, 409); assert.equal((await c(`inscricao/${id}/pagar`, 'POST')).s, 409);
+  assert.equal((await c('inscricao', 'POST', F)).s, 409); assert.equal((await c(`inscricao/${id}/escolher`, 'POST', { escolha: 'pix' })).s, 409);
+  // ---- dinheiro e troca de forma ----
+  assert.equal((await c('inscricao', 'POST', { ...F, nome: 'Sem Forma', escolha: '' })).s, 400);
+  const np = prefs.length, dn = await c('inscricao', 'POST', { ...F, nome: 'Paga Dinheiro', escolha: 'dinheiro' }); assert.equal(dn.d.link, null); assert.equal(prefs.length, np); assert.equal((await c('inscricao/' + dn.d.id)).d.escolha, 'dinheiro');
+  assert.match((await c(`inscricao/${dn.d.id}/escolher`, 'POST', { escolha: 'cartao' })).d.link, /^https/); assert.ok(prefs.at(-1).payment_methods.excluded_payment_types.some(p => p.id === 'bank_transfer'));
+  await c(`inscricao/${dn.d.id}/escolher`, 'POST', { escolha: 'dinheiro' }); globalThis.dn = dn.d.id;
   const pub = await c('inscricao/' + id); assert.deepEqual(Object.keys(pub.d).sort(), ['nome', 'status', 'valor']);
   cai = true; assert.equal((await aviso(2)).s, 502, 'pede novo aviso'); const s2 = await c('inscricao', 'POST', { ...F, nome: 'Adulto Teste', nasc: '1990-01-01' }); assert.equal(s2.s, 201); assert.equal(s2.d.link, null); cai = false;
   assert.equal((await c('admin/entrar', 'POST', { senha: 'errada' })).s, 401);
@@ -69,6 +74,7 @@ try {
   await c('admin/entrar', 'POST', { senha: 'errada2' });
   const l = await c('admin/entrar', 'POST', { senha: 'senha-de-teste-123' }); assert.equal(l.s, 200); assert.match(l.h.get('set-cookie'), /HttpOnly; Secure; SameSite=Strict/); ck = l.h.get('set-cookie').split(';')[0];
   paga(3, s2.d.id, { payment_method_id: 'visa', payment_type_id: 'credit_card', installments: 3 });
+  await c('admin/inscritos/' + globalThis.dn, 'PATCH', { status: 'Pago' }); assert.equal((await c('admin/inscritos')).d.inscritos.find(r => r.id === globalThis.dn).forma, 'Dinheiro'); await c('admin/inscritos/' + globalThis.dn, 'DELETE');
   assert.equal((await c('admin/conferir', 'POST')).d.conferidos, 1);
   const lista = async () => (await c('admin/inscritos')).d.inscritos; let x = (await lista()).find(r => r.id === s2.d.id); assert.equal(x.status, 'Pago'); assert.equal(x.forma, 'Cartão 3x');
   pags[3].status = 'refunded'; await aviso(3); assert.equal((await lista()).find(r => r.id === s2.d.id).status, 'Devolvido');

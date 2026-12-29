@@ -26,3 +26,4 @@ button{cursor:pointer;background:transparent;border-color:var(--ink)}.f{backgrou
 #av{min-height:1.5em;font-weight:600;margin:8px 0}
 .topo{display:flex;justify-content:space-between;align-items:start;gap:16px}.topo p{margin:6px 0 0}#login{max-width:420px;margin:12vh auto}#login label{display:block;margin:16px 0}#login input{margin-top:6px}#lista .dev{color:#9c0f19}
 .ver{min-height:44px;margin:4px 0 0;padding:8px 0;border:0;background:none;text-decoration:underline}#login label{margin-bottom:0}#lbt{display:block;width:100%;margin-top:14px;min-height:50px}
+.gr{margin:22px 0 4px}

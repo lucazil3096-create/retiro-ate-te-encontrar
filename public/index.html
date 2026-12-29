@@ -29,11 +29,13 @@
 <label class="c" for="enome">Contato de emergência<input id="enome" maxlength="120" required></label>
 <label class="c" for="efone">Telefone do contato<input id="efone" type="tel" inputmode="tel" maxlength="25" required></label>
 <label class="c" for="saude">Alergias, remédios ou cuidados de saúde<small>Se não tiver nenhum, escreva "nenhum".</small><textarea id="saude" maxlength="500" required></textarea></label>
-<h2>Pagamento</h2>
-<small>As opções de pagamento aparecem na próxima tela.</small>
+<fieldset><h2>Como você vai pagar?</h2>
+<label class="op" for="pix"><input type="radio" name="pag" id="pix" value="pix"><span>Pix</span></label>
+<label class="op" for="cartao"><input type="radio" name="pag" id="cartao" value="cartao"><span>Cartão de crédito<small>Dá para parcelar. O valor final pode ter o acréscimo das parcelas.</small></span></label>
+<label class="op" for="dinheiro"><input type="radio" name="pag" id="dinheiro" value="dinheiro"><span>Dinheiro<small>Pague para a equipe antes ou no dia do retiro. Sua inscrição fica pendente até lá.</small></span></label></fieldset>
 <label class="op topo" for="lgpd"><input id="lgpd" type="checkbox"><span>Concordo que a equipe do retiro use estes dados, inclusive os de saúde, só para organizar o retiro e cuidar de quem participa.</span></label>
 <p class="erro" id="erro" role="alert" hidden></p>
-<button class="bt zap" id="ir">Continuar para o pagamento</button>
+<button class="bt zap" id="ir">Continuar</button>
 </form>
 <p class="equipe"><a href="/admin">Área da equipe</a></p>
 </section>

@@ -1,5 +1,7 @@
 const $ = i => document.getElementById(i), av = t => { $('av').textContent = t; };
-const C = [['nome', 'Nome'], ['nasc', 'Nascimento'], ['fone', 'WhatsApp'], ['resp', 'Responsável'], ['resp_fone', 'WhatsApp do responsável'], ['aut', 'Responsável autorizou'], ['emerg', 'Contato de emergência'], ['emerg_fone', 'Telefone de emergência'], ['saude', 'Saúde'], ['status', 'Situação']];
+const C = [['nome', 'Nome'], ['nasc', 'Nascimento'], ['fone', 'WhatsApp'], ['resp', 'Responsável'], ['resp_fone', 'WhatsApp do responsável'], ['aut', 'Responsável autorizou'], ['emerg', 'Contato de emergência'], ['emerg_fone', 'Telefone de emergência'], ['saude', 'Saúde'], ['escolha', 'Forma de pagamento'], ['status', 'Situação']];
+const FORMAS = { '': 'não informado', pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
+const falta = r => r.status === 'Devolvido' ? 'Pagamento devolvido' : r.escolha === 'dinheiro' ? 'Vai pagar em dinheiro' : (r.avisou ? 'Avisou que pagou, confira' : 'Falta pagar') + (r.escolha ? ', ' + FORMAS[r.escolha] : '');
 const nz = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const idade = n => 2027 - n.slice(0, 4) - (n.slice(5, 7) + n.slice(8) > '0206' ? 1 : 0), br = n => n.split('-').reverse().join('/');
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -24,25 +26,27 @@ envia('fpag', async () => { await api('pagamento', 'POST', Object.fromEntries(['
 envia('fmp', async () => { const d = await api('mercadopago', 'POST', { token: $('token').value }); $('token').value = ''; await carregaSite(); return 'Mercado Pago conectado: ' + d.conta; });
 envia('fsenha', async () => { await api('senha', 'POST', { atual: $('atual').value, nova: $('nova').value }); $('fsenha').reset(); return 'Senha trocada.'; });
 const carrega = async () => { const d = await api('inscritos'); preco = d.preco; rows = d.inscritos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); $('login').hidden = true; $('app').hidden = false; pinta(); };
-const visiveis = () => { const q = nz($('busca').value), d = q.replace(/\D/g, ''), f = $('filtro').value; return rows.filter(r => !(f === 'pago' && r.status !== 'Pago' || f === 'falta' && r.status !== 'Pendente' || f === 'avisou' && !(r.status === 'Pendente' && r.avisou) || f === 'menor' && idade(r.nasc) >= 18) && (!q || nz(r.nome).includes(q) || d.length > 2 && r.fone.replace(/\D/g, '').includes(d))); };
-const conta = () => ({ pg: rows.filter(r => r.status === 'Pago').length, pe: rows.filter(r => r.status === 'Pendente').length, men: rows.filter(r => idade(r.nasc) < 18) });
+const visiveis = () => { const q = nz($('busca').value), d = q.replace(/\D/g, ''), f = $('filtro').value; return rows.filter(r => !(f === 'pago' && r.status !== 'Pago' || f === 'falta' && r.status === 'Pago' || f === 'dinheiro' && !(r.status === 'Pendente' && r.escolha === 'dinheiro') || f === 'avisou' && !(r.status === 'Pendente' && r.avisou) || f === 'menor' && idade(r.nasc) >= 18) && (!q || nz(r.nome).includes(q) || d.length > 2 && r.fone.replace(/\D/g, '').includes(d))); };
+const conta = () => ({ pg: rows.filter(r => r.status === 'Pago').length, pe: rows.filter(r => r.status !== 'Pago').length, din: rows.filter(r => r.status === 'Pendente' && r.escolha === 'dinheiro').length, men: rows.filter(r => idade(r.nasc) < 18) });
 const pinta = () => {
-  const k = conta(), vs = visiveis(); $('n1').textContent = rows.length; $('n2').textContent = k.pg; $('n3').textContent = k.pe; $('n4').textContent = k.men.length;
-  $('lista').replaceChildren(...vs.map(r => {
+  const k = conta(), vs = visiveis(); $('n1').textContent = k.pg; $('n2').textContent = k.din; $('n3').textContent = k.pe; $('n4').textContent = k.men.length;
+  const cartao = r => {
     const p = el('div', 'p'), a = el('div'), b = el('div'), c = el('div', 'a'), i = idade(r.nasc);
-    a.append(el('strong', '', r.nome), el('p', '', i + ' anos no retiro' + (r.fone ? ', ' + r.fone : '')), el('p', r.status === 'Devolvido' || r.status === 'Pendente' && r.avisou ? 'dev' : 's', r.status === 'Pago' ? 'Pago: ' + (r.forma || 'sem detalhe') : r.status === 'Devolvido' ? 'Pagamento devolvido' : r.avisou ? 'Avisou que pagou, confira' : 'Falta pagar'));
+    a.append(el('strong', '', r.nome), el('p', '', i + ' anos no retiro' + (r.fone ? ', ' + r.fone : '')), el('p', r.status === 'Devolvido' || r.status === 'Pendente' && r.avisou ? 'dev' : 's', r.status === 'Pago' ? 'Pago: ' + (r.forma || 'sem detalhe') : falta(r)));
     if (i < 18) b.append(el('p', r.aut ? '' : 'al', 'Responsável: ' + (r.resp || 'não informado') + (r.resp_fone ? ', ' + r.resp_fone : '') + (r.aut ? ' (autorizou)' : ' (sem autorização)')));
     b.append(el('p', '', 'Emergência: ' + (r.emerg || 'não informado') + (r.emerg_fone ? ', ' + r.emerg_fone : '')), el('p', '', 'Saúde: ' + (r.saude || 'não informado')));
-    if (r.status === 'Pendente') { const s = el('button', '', 'Marcar pago'); s.setAttribute('aria-label', 'Marcar como pago: ' + r.nome); s.onclick = async () => { s.disabled = true; try { await api('inscritos/' + r.id, 'PATCH', { status: 'Pago' }); await carrega(); av(r.nome + ' marcado como pago.'); } catch (e) { av(e.message); s.disabled = false; } }; c.append(s); }
+    if (r.status === 'Pendente') { const s = el('button', '', 'Marcar pago'); s.setAttribute('aria-label', 'Marcar como pago: ' + r.nome); s.onclick = async () => { s.disabled = true; try { await api('inscritos/' + r.id, 'PATCH', { status: 'Pago' }); await carrega(); av(r.nome + ' agora está em Inscritos.'); } catch (e) { av(e.message); s.disabled = false; } }; c.append(s); }
     const e = el('button', '', 'Editar'); e.setAttribute('aria-label', 'Editar ' + r.nome); e.onclick = () => abre(r); c.append(e); p.append(a, b, c); return p;
-  }));
+  };
+  const grupo = (t, l) => l.length ? [el('h2', 'gr', t + ' (' + l.length + ')'), ...l.map(cartao)] : [];
+  $('lista').replaceChildren(...grupo('Inscritos', vs.filter(r => r.status === 'Pago')), ...grupo('Pendentes', vs.filter(r => r.status !== 'Pago')));
   if (!vs.length) $('lista').append(el('p', 's', rows.length ? 'Ninguém encontrado com essa busca.' : 'Ninguém se inscreveu ainda.'));
 };
 const abre = r => {
   edit = r; conf = false; $('edt').textContent = r ? 'Editar inscrição' : 'Nova inscrição'; $('del').hidden = !r; $('del').textContent = 'Excluir';
   $('campos').replaceChildren(...C.map(([k, n]) => {
-    const l = el('label', '', n), ops = { status: ['Pendente', 'Pago', 'Devolvido'], aut: ['não', 'sim'] }[k]; let i;
-    if (ops) { i = el('select'); for (const o of ops) i.append(el('option', '', o)); i.value = k === 'aut' ? (r?.aut ? 'sim' : 'não') : r?.status || 'Pendente'; }
+    const l = el('label', '', n), ops = { status: ['Pendente', 'Pago', 'Devolvido'], aut: ['não', 'sim'], escolha: Object.keys(FORMAS) }[k]; let i;
+    if (ops) { i = el('select'); for (const o of ops) { const x = el('option', '', k === 'escolha' ? FORMAS[o] : o); x.value = o; i.append(x); } i.value = k === 'aut' ? (r?.aut ? 'sim' : 'não') : k === 'escolha' ? r?.escolha || '' : r?.status || 'Pendente'; }
     else { i = el('input'); i.maxLength = 500; if (k === 'nasc') i.type = 'date'; i.value = r?.[k] || ''; }
     i.id = 'c-' + k; l.htmlFor = i.id; l.append(i); return l;
   }));
@@ -57,24 +61,32 @@ $('login').onsubmit = async e => { e.preventDefault(); $('lerro').textContent = 
 for (const b of document.querySelectorAll('.ver')) b.onclick = () => { const i = $(b.getAttribute('aria-controls')), v = i.type === 'password'; i.type = v ? 'text' : 'password'; b.textContent = v ? 'Esconder senha' : 'Mostrar senha'; b.setAttribute('aria-pressed', v); };
 $('sair').onclick = async () => { try { await api('sair', 'POST'); fora(); } catch (x) { av(x.message); } };
 const cel = s => { s = String(s ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-$('csv').onclick = () => { const u = URL.createObjectURL(new Blob(['\ufeff' + [[...C.map(c => c[1]), 'Forma de pagamento'], ...rows.map(r => [...C.map(([k]) => k === 'nasc' ? br(r.nasc) : k === 'aut' ? (r.aut ? 'sim' : 'não') : r[k]), r.forma])].map(l => l.map(cel).join(';')).join('\r\n')], { type: 'text/csv' })), a = el('a'); a.href = u; a.download = 'inscritos-retiro.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
+$('csv').onclick = () => { const u = URL.createObjectURL(new Blob(['\ufeff' + [[...C.map(c => c[1]), 'Como foi pago'], ...rows.map(r => [...C.map(([k]) => k === 'nasc' ? br(r.nasc) : k === 'aut' ? (r.aut ? 'sim' : 'não') : k === 'escolha' ? FORMAS[r.escolha] : r[k]), r.forma])].map(l => l.map(cel).join(';')).join('\r\n')], { type: 'text/csv' })), a = el('a'); a.href = u; a.download = 'inscritos-retiro.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
 const lim = s => String(s ?? '').normalize('NFC').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/[^\n\x20-\x7e\xa0-\xff]/g, '');
 const junta = (...a) => a.filter(Boolean).join('\n');
 $('pdf').onclick = async () => {
   try { await carrega(); } catch (x) { return av(x.message); }
   if (!rows.length) return av('A lista está vazia.');
-  const doc = new window.jspdf.jsPDF({ orientation: 'landscape', format: 'a4' }), k = conta(), tot = rows.filter(r => r.status === 'Pago').reduce((s, r) => s + r.valor, 0);
+  const doc = new window.jspdf.jsPDF({ orientation: 'landscape', format: 'a4' }), k = conta();
   doc.setProperties({ title: 'Inscrições do retiro Até Te Encontrar' });
   doc.setTextColor(29, 23, 20).setFont('helvetica', 'bold').setFontSize(20).text('Inscrições do retiro Até Te Encontrar', 12, 18);
   doc.setFont('helvetica', 'normal').setFontSize(10.5).text(lim(site.quando + '. ' + site.onde) + '. R$ ' + preco + ' por pessoa.', 12, 25);
   doc.text('Lista gerada em ' + new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às') + '.', 12, 30.5);
-  [['Inscritos', rows.length], ['Já pagaram', k.pg], ['Falta pagar', k.pe], ['Total antes das tarifas', 'R$ ' + tot.toLocaleString('pt-BR')], ['Menores de 18', k.men.length], ['Sem autorização', k.men.filter(r => !r.aut).length]].forEach(([n, v], i) => { const x = 12 + i * 46; doc.setFont('helvetica', 'bold').setFontSize(18).text(String(v), x, 42); doc.setFont('helvetica', 'normal').setFontSize(10).text(n, x, 47.5); });
-  doc.autoTable({ startY: 53, margin: { left: 12, right: 12, top: 14, bottom: 16 }, theme: 'grid', rowPageBreak: 'avoid',
+  const soma = f => 'R$ ' + rows.filter(r => r.status === 'Pago' && f(r)).reduce((s, r) => s + r.valor, 0).toLocaleString('pt-BR'), din = r => r.forma === 'Dinheiro';
+  [['Inscritos, já pagaram', k.pg], ['Pendentes', k.pe], ['Recebido em dinheiro', soma(din)], ['Pix e cartão, sem tarifas', soma(r => !din(r))], ['Menores de 18', k.men.length], ['Sem autorização', k.men.filter(r => !r.aut).length]].forEach(([n, v], i) => { const x = 12 + i * 46; doc.setFont('helvetica', 'bold').setFontSize(18).text(String(v), x, 42); doc.setFont('helvetica', 'normal').setFontSize(10).text(n, x, 47.5); });
+  let yy = 56;
+  for (const [t, l] of [['Inscritos', rows.filter(r => r.status === 'Pago')], ['Pendentes', rows.filter(r => r.status !== 'Pago')]]) {
+    if (yy > 165) { doc.addPage(); yy = 18; }
+    doc.setTextColor(29, 23, 20).setFont('helvetica', 'bold').setFontSize(14).text(t + ' (' + l.length + ')', 12, yy);
+    if (!l.length) { doc.setFont('helvetica', 'normal').setFontSize(10).text('Ninguém aqui por enquanto.', 12, yy + 6); yy += 16; continue; }
+  doc.autoTable({ startY: yy + 3, margin: { left: 12, right: 12, top: 14, bottom: 16 }, theme: 'grid', rowPageBreak: 'avoid',
     head: [['Nº', 'Nome', 'Nascimento', 'WhatsApp', 'Responsável', 'Emergência', 'Saúde', 'Pagamento']],
-    body: rows.map((r, i) => { const a = idade(r.nasc); return [i + 1, r.nome, junta(br(r.nasc), a + ' anos'), r.fone, a < 18 ? junta(r.resp || 'Não informado', r.resp_fone, r.aut ? 'Autorizou' : 'SEM AUTORIZAÇÃO') : '-', junta(r.emerg, r.emerg_fone), r.saude, r.status === 'Pago' ? junta('PAGO', r.forma) : r.status === 'Devolvido' ? 'Devolvido' : 'Falta pagar'].map(lim); }),
+    body: l.map((r, i) => { const a = idade(r.nasc); return [i + 1, r.nome, junta(br(r.nasc), a + ' anos'), r.fone, a < 18 ? junta(r.resp || 'Não informado', r.resp_fone, r.aut ? 'Autorizou' : 'SEM AUTORIZAÇÃO') : '-', junta(r.emerg, r.emerg_fone), r.saude, r.status === 'Pago' ? junta('PAGO', r.forma) : falta(r)].map(lim); }),
     styles: { font: 'helvetica', fontSize: 9, cellPadding: 2, textColor: [29, 23, 20], lineColor: [143, 129, 120], lineWidth: .1, overflow: 'linebreak' }, headStyles: { fillColor: [29, 23, 20], textColor: 255, fontStyle: 'bold' },
     columnStyles: { 0: { cellWidth: 10 }, 1: { cellWidth: 45, fontStyle: 'bold' }, 2: { cellWidth: 24 }, 3: { cellWidth: 30 }, 4: { cellWidth: 42 }, 5: { cellWidth: 40 }, 7: { cellWidth: 28 } } });
+    yy = doc.lastAutoTable.finalY + 12;
+  }
   const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i).setFont('helvetica', 'normal').setFontSize(9).setTextColor(90, 77, 69); doc.text('Contém dados pessoais e de saúde. Uso só da equipe do retiro.', 12, 203); doc.text('Página ' + i + ' de ' + n, 285, 203, { align: 'right' }); }
-  doc.save('inscricoes-retiro.pdf'); av('PDF gerado com ' + rows.length + (rows.length > 1 ? ' inscrições.' : ' inscrição.'));
+  doc.save('inscricoes-retiro.pdf'); av('PDF gerado: ' + k.pg + (k.pg === 1 ? ' inscrito' : ' inscritos') + ' e ' + k.pe + (k.pe === 1 ? ' pendente.' : ' pendentes.'));
 };
 (async () => { try { await carrega(); await carregaSite(); await carregaPag(); av(''); } catch (x) { fora(); if (x.message !== 'Entre com a senha.') $('lerro').textContent = x.message;} })();

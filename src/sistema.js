@@ -10,6 +10,8 @@ const ANTIGAS = ['f2d40981d6efe4d2f1955f5a7d56c61b73d0bdfe5908c79ea1cbf9f498e5fb
 const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Até Te Encontrar', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0', abertas: true };
 const PAG = { modo: 'manual', pix: '', nome: '', cidade: '', cartao: '', whats: '' };
 const preco = env => env.cfg.preco;
+// Como a pessoa vai pagar.
+const ESCOLHAS = { pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
 const STATUS = ['Pendente', 'Pago', 'Devolvido'];
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -25,9 +27,10 @@ const prepara = env => tabelas ??= env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)'),
   env.DB.prepare('CREATE INDEX IF NOT EXISTS i_tent ON tentativas (chave, quando)'),
 ]).then(async () => {
-  // Coluna criada depois da primeira versão.
+  // Colunas criadas depois da primeira versão.
   const l = (await env.DB.prepare('PRAGMA table_info(inscritos)').all()).results;
-  if (!l.some(x => x.name === 'avisou')) await env.DB.prepare('ALTER TABLE inscritos ADD COLUMN avisou INTEGER').run().catch(e => { if (!/duplicate/i.test(e.message)) throw e; });
+  for (const [c, t] of [['avisou', 'INTEGER'], ['escolha', "TEXT NOT NULL DEFAULT ''"]])
+    if (!l.some(x => x.name === c)) await env.DB.prepare(`ALTER TABLE inscritos ADD COLUMN ${c} ${t}`).run().catch(e => { if (!/duplicate/i.test(e.message)) throw e; });
 }).catch(e => { tabelas = undefined; throw e; });
 
 // ---------- ajustes ----------
@@ -84,7 +87,7 @@ function idade(iso) { // no primeiro dia do retiro
   return 2027 - +m[1] - (m[2] + m[3] > '0206' ? 1 : 0);
 }
 function ficha(b, admin) {
-  const f = { nome: txt(b.nome, 120), nasc: txt(b.nasc, 10), fone: txt(b.fone, 25), resp: txt(b.resp, 120), resp_fone: txt(b.resp_fone, 25), aut: b.aut === true ? 1 : 0, emerg: txt(b.emerg, 120), emerg_fone: txt(b.emerg_fone, 25), saude: txt(b.saude, 500) };
+  const f = { nome: txt(b.nome, 120), nasc: txt(b.nasc, 10), fone: txt(b.fone, 25), resp: txt(b.resp, 120), resp_fone: txt(b.resp_fone, 25), aut: b.aut === true ? 1 : 0, emerg: txt(b.emerg, 120), emerg_fone: txt(b.emerg_fone, 25), saude: txt(b.saude, 500), escolha: Object.hasOwn(ESCOLHAS, b.escolha) ? b.escolha : '' };
   const i = idade(f.nasc);
   if (!f.nome) throw new Erro('Escreva o nome.');
   if (i === null || i < 0 || i > 110) throw new Erro('Confira a data de nascimento.');
@@ -95,10 +98,12 @@ function ficha(b, admin) {
   else { f.resp = ''; f.resp_fone = ''; f.aut = 0; }
   if (!f.emerg || !foneOk(f.emerg_fone)) throw new Erro('Preencha o contato de emergência.');
   if (!f.saude) throw new Erro('Conte os cuidados de saúde ou escreva "nenhum".');
+  if (!f.escolha) throw new Erro('Escolha a forma de pagamento.');
   if (b.concordo !== true) throw new Erro('Marque a concordância com o uso dos dados.');
   return f;
 }
-const COLS = ['nome', 'nasc', 'fone', 'resp', 'resp_fone', 'aut', 'emerg', 'emerg_fone', 'saude'];
+const COLS = ['nome', 'nasc', 'fone', 'resp', 'resp_fone', 'aut', 'emerg', 'emerg_fone', 'saude', 'escolha'];
+const pelaEquipe = e => e === 'dinheiro' ? 'Dinheiro' : e ? ESCOLHAS[e] + ', conferido pela equipe' : 'Marcado pela equipe';
 const pega = (env, id) => UUID.test(id) ? env.DB.prepare('SELECT * FROM inscritos WHERE id=?').bind(id).first() : null;
 
 // ---------- Mercado Pago ----------
@@ -118,8 +123,8 @@ async function linkDe(env, r, origem) {
     external_reference: r.id,
     notification_url: origem + '/api/mp/aviso',
     back_urls: { success: volta, pending: volta, failure: volta }, auto_return: 'approved',
-    // Fora: boleto e lotérica, que demoram para confirmar. Ficam Pix e cartão.
-    payment_methods: { installments: Math.min(12, Math.max(1, env.cfg.parcelas)), excluded_payment_types: [{ id: 'ticket' }] },
+    // Só a forma escolhida. Boleto fica sempre fora, porque demora para confirmar.
+    payment_methods: { installments: Math.min(12, Math.max(1, env.cfg.parcelas)), excluded_payment_types: (r.escolha === 'pix' ? ['ticket', 'credit_card', 'debit_card', 'prepaid_card'] : r.escolha === 'cartao' ? ['ticket', 'bank_transfer'] : ['ticket']).map(id => ({ id })) },
   }) });
   if (!/^https:\/\//.test(p.init_point || '')) throw new Erro('O Mercado Pago não devolveu o link.', 502);
   await env.DB.prepare('UPDATE inscritos SET link=? WHERE id=?').bind(p.init_point, r.id).run();
@@ -196,10 +201,10 @@ async function admin(req, env, url, rota) {
   }
   if (rota === 'senha' && met === 'POST') { const b = await corpo(req); await limita(env, req, 'login', 8, 15); if (!await confereSenha(env, b.atual)) throw new Erro('A senha atual está errada.', 400); await criaSenha(env, b.nova); return sessao(); }
   if (rota === 'inscritos' && met === 'GET')
-    return json({ preco: preco(env), inscritos: (await env.DB.prepare('SELECT id,criado,nome,nasc,fone,resp,resp_fone,aut,emerg,emerg_fone,saude,valor,status,forma,pagamento_id,pago_em,avisou FROM inscritos').all()).results });
+    return json({ preco: preco(env), inscritos: (await env.DB.prepare('SELECT id,criado,nome,nasc,fone,resp,resp_fone,aut,emerg,emerg_fone,saude,valor,status,forma,pagamento_id,pago_em,avisou,escolha FROM inscritos').all()).results });
   if (rota === 'inscritos' && met === 'POST') {
     const b = await corpo(req), f = ficha(b, true), st = STATUS.includes(b.status) ? b.status : 'Pendente', id = crypto.randomUUID();
-    await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,status,forma,${COLS}) VALUES (?,?,?,?,?,${COLS.map(() => '?')})`).bind(id, Date.now(), preco(env), st, st === 'Pago' ? 'Marcado pela equipe' : '', ...COLS.map(c => f[c])).run();
+    await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,status,forma,${COLS}) VALUES (?,?,?,?,?,${COLS.map(() => '?')})`).bind(id, Date.now(), preco(env), st, st === 'Pago' ? pelaEquipe(f.escolha) : '', ...COLS.map(c => f[c])).run();
     return json({ id }, 201);
   }
   if (rota === 'conferir' && met === 'POST') {
@@ -216,7 +221,7 @@ async function admin(req, env, url, rota) {
     const b = await corpo(req);
     const st = STATUS.includes(b.status) ? b.status : r.status;
     const f = 'nome' in b ? ficha(b, true) : r;
-    const forma = st === r.status ? r.forma : st === 'Pago' ? 'Marcado pela equipe' : st === 'Pendente' ? '' : r.forma;
+    const forma = st === 'Pago' && (r.status !== 'Pago' || !r.pagamento_id) ? pelaEquipe(f.escolha) : st === r.status ? r.forma : st === 'Pendente' ? '' : r.forma;
     await env.DB.prepare(`UPDATE inscritos SET ${COLS.map(c => c + '=?')}, status=?, forma=?, pagamento_id=? WHERE id=?`).bind(...COLS.map(c => f[c]), st, forma, st === 'Pendente' ? null : r.pagamento_id, r.id).run();
     return json({ ok: true });
   }
@@ -233,26 +238,31 @@ async function api(req, env, url) {
     const b = await corpo(req), f = ficha(b); await limita(env, req, 'ficha', 40, 60);
     let r = await env.DB.prepare('SELECT * FROM inscritos WHERE nome=? COLLATE NOCASE AND nasc=? AND fone=?').bind(f.nome, f.nasc, f.fone).first();
     if (r?.status === 'Pago') throw new Erro('Já existe uma inscrição paga com esses dados.', 409);
-    if (r) await env.DB.prepare(`UPDATE inscritos SET ${COLS.map(c => c + '=?')} WHERE id=?`).bind(...COLS.map(c => f[c]), r.id).run();
+    if (r) { if (r.escolha !== f.escolha) r.link = null; r.escolha = f.escolha; await env.DB.prepare(`UPDATE inscritos SET ${COLS.map(c => c + '=?')}, link=? WHERE id=?`).bind(...COLS.map(c => f[c]), r.link, r.id).run(); }
     else {
-      r = { id: crypto.randomUUID(), valor: preco(env) };
+      r = { id: crypto.randomUUID(), valor: preco(env), escolha: f.escolha };
       await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,${COLS}) VALUES (?,?,?,${COLS.map(() => '?')})`).bind(r.id, Date.now(), r.valor, ...COLS.map(c => f[c])).run();
     }
-    let link = null; if (env.pag.modo === 'auto') try { link = await linkDe(env, r, url.origin); } catch (e) { console.error(e.message); }
+    let link = null; if (env.pag.modo === 'auto' && f.escolha !== 'dinheiro') try { link = await linkDe(env, r, url.origin); } catch (e) { console.error(e.message); }
     return json({ id: r.id, link }, 201);
   }
-  const m = /^inscricao\/([0-9a-f-]{36})(\/pagar|\/avisar)?$/.exec(rota);
+  const m = /^inscricao\/([0-9a-f-]{36})(\/escolher|\/avisar)?$/.exec(rota);
   if (m) {
     let r = await pega(env, m[1]); if (!r) throw new Erro('Inscrição não encontrada.', 404);
     if (m[2] === '/avisar' && met === 'POST') { await env.DB.prepare("UPDATE inscritos SET avisou=? WHERE id=? AND status='Pendente' AND avisou IS NULL").bind(Date.now(), r.id).run(); return json({ ok: true }); }
-    if (m[2] === '/pagar' && met === 'POST') { if (env.pag.modo !== 'auto') throw new Erro('Pague pelos dados desta página.', 409); if (r.status === 'Pago') throw new Erro('Esta inscrição já está paga.', 409); return json({ link: await linkDe(env, r, url.origin) }); }
+    if (m[2] === '/escolher' && met === 'POST') {
+      if (r.status === 'Pago') throw new Erro('Esta inscrição já está paga.', 409);
+      const e = (await corpo(req)).escolha; if (!Object.hasOwn(ESCOLHAS, e)) throw new Erro('Escolha a forma de pagamento.');
+      if (e !== r.escolha) { r.escolha = e; r.link = null; await env.DB.prepare('UPDATE inscritos SET escolha=?, link=NULL WHERE id=?').bind(e, r.id).run(); }
+      return json({ link: env.pag.modo === 'auto' && e !== 'dinheiro' ? await linkDe(env, r, url.origin) : null });
+    }
     if (!m[2] && met === 'GET') {
       if (r.status === 'Pendente' && r.link && env.MP_ACCESS_TOKEN && Date.now() - r.conferido > 8000) {
         await env.DB.prepare('UPDATE inscritos SET conferido=? WHERE id=?').bind(Date.now(), r.id).run();
         try { await confere(env, r.id); r = await pega(env, r.id); } catch {}
       }
       const d = { nome: r.nome.split(' ')[0], status: r.status, valor: r.valor };
-      if (r.status === 'Pendente') { const p = env.pag; d.modo = p.modo; if (p.modo === 'manual') Object.assign(d, { avisou: !!r.avisou, pix: p.pix ? codigoPix({ chave: p.pix, nome: p.nome, cidade: p.cidade, valor: r.valor, id: idPix(r) }) : null, recebe: p.nome, cartao: p.cartao || null, whats: p.whats || null, inscrito: r.nome }); }
+      if (r.status === 'Pendente') { const p = env.pag; d.modo = p.modo; d.escolha = r.escolha; if (p.modo === 'manual') Object.assign(d, { avisou: !!r.avisou, pix: p.pix ? codigoPix({ chave: p.pix, nome: p.nome, cidade: p.cidade, valor: r.valor, id: idPix(r) }) : null, recebe: p.nome, cartao: p.cartao || null, whats: p.whats || null, inscrito: r.nome }); }
       return json(d);
     }
   }

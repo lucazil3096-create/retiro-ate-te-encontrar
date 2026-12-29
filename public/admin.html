@@ -6,10 +6,10 @@
 <nav class="linha"><button id="tab1" class="f" aria-pressed="true">Inscritos</button><button id="tab2" aria-pressed="false">Site e pagamento</button></nav>
 <p id="av" role="status">Carregando a lista...</p>
 <div id="t1">
-<div class="n"><div><b id="n1">0</b>inscritos</div><div><b id="n2">0</b>já pagaram</div><div class="o"><b id="n3">0</b>falta pagar</div><div><b id="n4">0</b>menores de 18</div></div>
+<div class="n"><div><b id="n1">0</b>inscritos, já pagaram</div><div class="o"><b id="n3">0</b>pendentes</div><div><b id="n2">0</b>vão pagar em dinheiro</div><div><b id="n4">0</b>menores de 18</div></div>
 <div class="linha"><button class="f" id="pdf">Gerar PDF</button><button id="csv">Baixar planilha</button><button id="conf" hidden>Conferir pagamentos</button><button id="mao">Adicionar à mão</button></div>
 <form class="cx" id="ed" hidden><h2 id="edt"></h2><div id="campos"></div><div class="linha"><button class="f">Salvar</button><button type="button" id="canc">Cancelar</button><button type="button" class="del" id="del">Excluir</button></div></form>
-<div class="linha"><input id="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar por nome ou telefone"><select id="filtro" aria-label="Filtrar"><option value="">Todos</option><option value="falta">Falta pagar</option><option value="avisou">Avisaram que pagaram</option><option value="pago">Já pagaram</option><option value="menor">Menores de 18</option></select></div>
+<div class="linha"><input id="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar por nome ou telefone"><select id="filtro" aria-label="Filtrar"><option value="">Todos</option><option value="pago">Só inscritos</option><option value="falta">Só pendentes</option><option value="dinheiro">Pendentes em dinheiro</option><option value="avisou">Avisaram que pagaram</option><option value="menor">Menores de 18</option></select></div>
 <div id="lista"></div></div>
 <div id="t2" hidden>
 <form class="cx" id="fsite"><h2>Informações do site</h2><div class="campos">

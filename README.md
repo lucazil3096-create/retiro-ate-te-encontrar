@@ -36,6 +36,7 @@ Faça uma inscrição de verdade com Pix, veja se ela aparece como paga em `/adm
 
 ## Bom saber
 
+- **Inscritos** são só os que já pagaram. Quem escolheu dinheiro ou ainda não pagou fica em **Pendentes**, no painel e no PDF, até alguém tocar em **Marcar pago**.
 - Preço, data, local, parcelas, música e abrir ou fechar inscrições ficam no painel, em **Site e pagamento**. Quem já se inscreveu continua com o preço antigo.
 - **Conferir pagamentos**, no painel, busca no Mercado Pago se algum aviso falhou.
 - Excluir alguém do painel não devolve o dinheiro.
