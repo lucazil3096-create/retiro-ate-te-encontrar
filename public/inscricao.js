@@ -21,10 +21,9 @@ $('f').addEventListener('submit', async e => {
   if (!v('enome')) return falha('enome', 'Escreva o nome do contato de emergência.');
   if (!fone('efone')) return falha('efone', 'Escreva o telefone do contato com DDD.');
   const pag = document.querySelector('[name=pag]:checked'); if (!pag) return falha('pix', 'Escolha como você vai pagar.');
-  if (!$('lgpd').checked) return falha('lgpd', 'Marque a concordância com o uso dos dados.');
   livre(false);
   try {
-    const r = await fetch('/api/inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: v('nome'), nasc: $('nasc').value, fone: v('fone'), resp: v('rnome'), resp_fone: v('rfone'), aut: menor && $('raut').checked, emerg: v('enome'), emerg_fone: v('efone'), saude: v('saude'), escolha: pag.value, concordo: true }) });
+    const r = await fetch('/api/inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: v('nome'), nasc: $('nasc').value, fone: v('fone'), resp: v('rnome'), resp_fone: v('rfone'), aut: menor && $('raut').checked, emerg: v('enome'), emerg_fone: v('efone'), saude: v('saude'), escolha: pag.value }) });
     const d = await r.json(); if (!r.ok) { livre(true); return mostra(d.erro); }
     location.href = d.link || '/obrigado?id=' + d.id;
   } catch { livre(true); mostra('Não foi possível enviar. Confira a internet e tente de novo.'); }

@@ -28,7 +28,7 @@ const c = async (rota, method = 'GET', b, h = {}) => { const r = await fetch(B +
 const aviso = id => c('mp/aviso', 'POST', { type: 'payment', data: { id } });
 const paga = (id, ref, o = {}) => { pags[id] = { id, external_reference: ref, status: 'approved', currency_id: 'BRL', transaction_amount: 150, payment_method_id: 'pix', payment_type_id: 'bank_transfer', ...o }; };
 async function zera() { (await import('../src/banco.js')).DB.prepare('DELETE FROM tentativas').run(); }
-const F = { nome: 'Jovem de Teste', nasc: '2010-02-07', fone: '(21) 99999-5555', resp: 'Mãe de Teste', resp_fone: '21999995556', aut: true, emerg: 'Tia', emerg_fone: '21999995557', saude: 'nenhum', escolha: 'pix', concordo: true };
+const F = { nome: 'Jovem de Teste', nasc: '2010-02-07', fone: '(21) 99999-5555', resp: 'Mãe de Teste', resp_fone: '21999995556', aut: true, emerg: 'Tia', emerg_fone: '21999995557', saude: 'nenhum', escolha: 'pix' };
 let falhou;
 try {
   assert.equal((await c('admin/inscritos')).s, 401); assert.equal((await c('admin/ajustes')).s, 401); assert.equal((await c('admin/ajustes', 'POST', {})).s, 401);
@@ -47,6 +47,7 @@ try {
   process.env.PIX_TESTE = pg.pix; await c(`inscricao/${mn.d.id}/avisar`, 'POST'); assert.ok((await c('admin/inscritos')).d.inscritos[0].avisou);
   await c('admin/inscritos/' + mn.d.id, 'PATCH', { status: 'Pago' }); assert.deepEqual(Object.keys((await c('inscricao/' + mn.d.id)).d).sort(), ['nome', 'status', 'valor']); await c('admin/inscritos/' + mn.d.id, 'DELETE');
   assert.equal((await c('admin/pagamento', 'POST', { ...(await c('admin/pagamento')).d, modo: 'auto' })).s, 200);
+  assert.equal((await c('site')).d.online, true, 'conectar liga o automático');
   const aj = (await c('admin/ajustes')).d; assert.equal(aj.mp, 'IGREJA'); assert.ok(!JSON.stringify(aj).includes('TESTE_')); assert.ok(!('mp' in (await c('site')).d));
   assert.equal((await c('admin/ajustes', 'POST', { ...aj, youtube: 'javascript:alert(1)' })).s, 400);
   await c('admin/ajustes', 'POST', { ...aj, abertas: false }); assert.equal((await c('inscricao', 'POST', { nome: 'x' })).s, 403); await c('admin/ajustes', 'POST', aj);

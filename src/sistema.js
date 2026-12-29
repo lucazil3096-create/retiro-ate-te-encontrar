@@ -38,6 +38,8 @@ async function carregaAjustes(env) {
   const o = {}; for (const l of (await env.DB.prepare('SELECT chave, valor FROM ajustes').all()).results) try { o[l.chave] = JSON.parse(l.valor); } catch {}
   if (o.senha && ANTIGAS.includes(o.senha.sal)) delete o.senha;
   env.cfg = { ...PADRAO, ...o.site }; env.pag = { ...PAG, ...o.pag }; env.seg = o; env.MP_ACCESS_TOKEN = o.mp?.token || env.MP_ACCESS_TOKEN;
+  // Com o Mercado Pago conectado e nenhuma chave Pix ou link próprio, só o automático faz sentido.
+  if (env.MP_ACCESS_TOKEN && !env.pag.pix && !env.pag.cartao) env.pag.modo = 'auto';
 }
 const grava = (env, k, v) => env.DB.prepare('INSERT INTO ajustes VALUES (?,?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor').bind(k, JSON.stringify(v)).run();
 function validaSite(b) {
@@ -98,7 +100,6 @@ function ficha(b, admin) {
   else { f.resp = ''; f.resp_fone = ''; f.aut = 0; }
   if (!f.emerg || !foneOk(f.emerg_fone)) throw new Erro('Preencha o contato de emergência.');
   if (!f.escolha) throw new Erro('Escolha a forma de pagamento.');
-  if (b.concordo !== true) throw new Erro('Marque a concordância com o uso dos dados.');
   return f;
 }
 const COLS = ['nome', 'nasc', 'fone', 'resp', 'resp_fone', 'aut', 'emerg', 'emerg_fone', 'saude', 'escolha'];
@@ -193,7 +194,7 @@ async function admin(req, env, url, rota) {
     if (!t) throw new Erro('O Mercado Pago não respondeu. Tente de novo.', 502);
     if (!t.ok) throw new Erro('O Mercado Pago não aceitou este token. Copie de novo.');
     const u = await t.json(), conta = txt([u.nickname, u.email].filter(Boolean).join(', '), 200) || 'conta ' + u.id;
-    await grava(env, 'mp', { token, conta });
+    await grava(env, 'mp', { token, conta }); await grava(env, 'pag', { ...env.pag, modo: 'auto' });
     // Links já criados pertencem à conta anterior.
     await env.DB.prepare("UPDATE inscritos SET link=NULL WHERE status='Pendente'").run();
     return json({ conta });
@@ -231,7 +232,7 @@ async function api(req, env, url) {
   const rota = url.pathname.slice(5), met = req.method;
   await prepara(env); await carregaAjustes(env);
   if (rota.startsWith('admin/')) return admin(req, env, url, rota.slice(6));
-  if (rota === 'site' && met === 'GET') return json(env.cfg);
+  if (rota === 'site' && met === 'GET') return json({ ...env.cfg, online: env.pag.modo === 'auto' });
   if (rota === 'inscricao' && met === 'POST') {
     if (!env.cfg.abertas) throw new Erro('As inscrições estão fechadas.', 403);
     const b = await corpo(req), f = ficha(b); await limita(env, req, 'ficha', 40, 60);
