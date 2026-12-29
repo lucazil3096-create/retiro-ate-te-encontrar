@@ -1,4 +1,13 @@
 const $ = i => document.getElementById(i), v = i => $(i).value.replace(/\s+/g, ' ').trim();
+for (const campo of document.querySelectorAll('#f input[type="tel"]')) {
+  campo.addEventListener('input', () => {
+    const antes = campo.value;
+    if (!/\D/.test(antes)) return;
+    const pos = antes.slice(0, campo.selectionStart).replace(/\D/g, '').length;
+    campo.value = antes.replace(/\D/g, '');
+    campo.setSelectionRange(pos, pos);
+  });
+}
 const idade = () => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec($('nasc').value); return m ? 2027 - m[1] - (m[2] + m[3] > '0206' ? 1 : 0) : null; };
 const ajusta = () => { const i = idade(); $('menor').hidden = !(i !== null && i >= 0 && i < 18); };
 $('nasc').addEventListener('input', ajusta); ajusta();

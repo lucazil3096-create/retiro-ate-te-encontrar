@@ -17,17 +17,17 @@
 <section class="bloco"><h2>Seus dados</h2>
 <label class="c" for="nome">Nome completo<input id="nome" autocomplete="name" maxlength="120" required></label>
 <label class="c" for="nasc">Data de nascimento<input id="nasc" type="date" min="1920-01-01" max="2026-12-31" required></label>
-<label class="c" for="fone">WhatsApp com DDD<input id="fone" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" required></label>
+<label class="c" for="fone">WhatsApp com DDD<input id="fone" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" maxlength="25" required></label>
 </section><section class="bloco" id="menor" hidden>
 <h2>Responsável</h2>
 <small>Quem tem menos de 18 anos precisa da autorização do pai, da mãe ou do responsável legal, que deve preencher esta parte.</small>
 <label class="c" for="rnome">Nome do responsável<input id="rnome" maxlength="120"></label>
-<label class="c" for="rfone">WhatsApp do responsável<input id="rfone" type="tel" inputmode="tel" maxlength="25"></label>
+<label class="c" for="rfone">WhatsApp do responsável<input id="rfone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="25"></label>
 <label class="op" for="raut"><input id="raut" type="checkbox"><span>Sou o responsável legal e autorizo a participação no retiro, <span data-c="quando">6 a 9 de fevereiro de 2027</span>.</span></label>
 </section>
 <section class="bloco"><h2>Saúde e emergência</h2>
 <label class="c" for="enome">Contato de emergência<input id="enome" maxlength="120" required></label>
-<label class="c" for="efone">Telefone do contato<input id="efone" type="tel" inputmode="tel" maxlength="25" required></label>
+<label class="c" for="efone">Telefone do contato<input id="efone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="25" required></label>
 <label class="c" for="saude">Alergias, remédios ou cuidados de saúde (opcional)<small>Se tiver algum, conte aqui para a equipe poder cuidar.</small><textarea id="saude" maxlength="500"></textarea></label>
 </section><fieldset class="bloco"><legend>Forma de pagamento</legend>
 <label class="op" for="online"><input type="radio" name="pag" id="online" value="online"><span><strong>Pagar online</strong><small>Pix ou cartão direto no Mercado Pago, sem precisar criar conta. Confirmação automática.</small></span></label>

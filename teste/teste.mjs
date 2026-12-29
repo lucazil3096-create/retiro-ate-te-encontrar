@@ -66,6 +66,7 @@ try {
   // ---- dinheiro e troca de forma ----
   assert.equal((await c('inscricao', 'POST', { ...F, nome: 'Sem Forma', escolha: '' })).s, 400);
   const np = prefs.length, dn = await c('inscricao', 'POST', { ...F, nome: 'Paga Dinheiro', escolha: 'dinheiro' }); assert.equal(dn.d.link, null); assert.equal(prefs.length, np); assert.equal((await c('inscricao/' + dn.d.id)).d.escolha, 'dinheiro');
+  assert.equal(await st(dn.d.id), 'Pendente');
   assert.match((await c(`inscricao/${dn.d.id}/escolher`, 'POST', { escolha: 'cartao' })).d.link, /^https/);
   await c(`inscricao/${dn.d.id}/escolher`, 'POST', { escolha: 'dinheiro' }); globalThis.dn = dn.d.id;
   const pub = await c('inscricao/' + id); assert.deepEqual(Object.keys(pub.d).sort(), ['nome', 'status', 'valor']);
@@ -75,7 +76,8 @@ try {
   await c('admin/entrar', 'POST', { senha: 'errada2' });
   const l = await c('admin/entrar', 'POST', { senha: 'senha-de-teste-123' }); assert.equal(l.s, 200); assert.match(l.h.get('set-cookie'), /HttpOnly; Secure; SameSite=Strict/); ck = l.h.get('set-cookie').split(';')[0];
   paga(3, s2.d.id, { payment_method_id: 'visa', payment_type_id: 'credit_card', installments: 3 });
-  await c('admin/inscritos/' + globalThis.dn, 'PATCH', { status: 'Pago' }); assert.equal((await c('admin/inscritos')).d.inscritos.find(r => r.id === globalThis.dn).forma, 'Dinheiro'); await c('admin/inscritos/' + globalThis.dn, 'DELETE');
+  assert.equal((await c('admin/inscritos')).d.inscritos.find(r=>r.id===globalThis.dn).status,'Pendente');
+  await c('admin/inscritos/' + globalThis.dn, 'PATCH', { status: 'Pago' }); assert.equal((await c('admin/inscritos')).d.inscritos.find(r => r.id === globalThis.dn).forma, 'Dinheiro'); assert.equal(await st(globalThis.dn),'Pago'); console.log('Dinheiro: pendente sem cobrança, depois Pago pela equipe'); await c('admin/inscritos/' + globalThis.dn, 'DELETE');
   assert.equal((await c('admin/conferir', 'POST')).d.conferidos, 1);
   const lista = async () => (await c('admin/inscritos')).d.inscritos; let x = (await lista()).find(r => r.id === s2.d.id); assert.equal(x.status, 'Pago'); assert.equal(x.forma, 'Cartão 3x');
   pags[3].status = 'refunded'; await aviso(3); assert.equal((await lista()).find(r => r.id === s2.d.id).status, 'Devolvido');

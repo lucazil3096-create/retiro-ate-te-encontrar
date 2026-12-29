@@ -90,3 +90,52 @@ $('pdf').onclick = async () => {
   doc.save('inscricoes-retiro.pdf'); av('PDF gerado: ' + k.pg + (k.pg === 1 ? ' inscrito' : ' inscritos') + ' e ' + k.pe + (k.pe === 1 ? ' pendente.' : ' pendentes.'));
 };
 (async () => { try { await carrega(); await carregaSite(); await carregaPag(); av(''); } catch (x) { fora(); if (x.message !== 'Entre com a senha.') $('lerro').textContent = x.message;} })();
+
+$('recepcao').onclick = async () => {
+  try { await carrega(); } catch (err) { return av(err.message); }
+  if (!rows.length) return av('A lista está vazia.');
+  const doc = new window.jspdf.jsPDF({format:'a4'});
+  const grupos = [rows.filter(r=>r.status==='Pago'), rows.filter(r=>r.status!=='Pago')];
+  const arte = new Image();
+  arte.src = 'arte.jpg';
+  try {
+    await arte.decode();
+    for (const [x,y,w,h,left,width] of [[86,1099,215,210,12,21],[140,477,920,405,36,48]]) {
+      const c=document.createElement('canvas');
+      c.width=w; c.height=h;
+      c.getContext('2d').drawImage(arte,x,y,w,h,0,0,w,h);
+      doc.addImage(c.toDataURL('image/jpeg',.96),'JPEG',left,10,width,width*h/w);
+    }
+  } catch { av('Não foi possível carregar a arte.'); }
+  doc.setTextColor(41,31,26).setFont('helvetica','bold').setFontSize(18).text('Lista da recepção',198,17,{align:'right'});
+  doc.setFontSize(10).text('Retiro Até Te Encontrar',198,23,{align:'right'});
+  doc.setFont('helvetica','normal').text(lim(site.quando),198,29,{align:'right'});
+  doc.setFillColor(246,239,230).roundedRect(12,35,186,15,2,2,'F');
+  const saldo=grupos[1].reduce((s,r)=>s+Number(r.valor??preco),0);
+  ['Total  '+rows.length,'Pagos  '+grupos[0].length,'Pendentes  '+grupos[1].length,'A receber  R$ '+saldo.toFixed(2).replace('.',',')].forEach((v,i)=>doc.setFont('helvetica','bold').setFontSize(11).text(v,[17,53,90,140][i],44));
+  let y=55;
+  grupos.forEach((lista,g)=>{
+    if(!lista.length)return;
+    if(y>253){doc.addPage();y=13;}
+    doc.autoTable({startY:y,margin:{left:12,right:12,top:13,bottom:17},rowPageBreak:'avoid',
+      head:[['Nº',(g?'Pendentes':'Pagos')+'  /  A a Z','Autorização','Pagamento','Presença']],
+      body:lista.map((r,i)=>[i+1,lim(r.nome),idade(r.nasc)<18?(r.aut?'Autorizado':'CONFERIR'):'-',g?(r.status==='Devolvido'?'Devolvido':r.avisou?'Conferir':r.escolha==='dinheiro'?'Dinheiro':'Pendente'):'Pago '+lim(r.forma||''),'']),
+      styles:{fontSize:10,minCellHeight:10,cellPadding:2,valign:'middle',textColor:[41,31,26]},
+      headStyles:{fillColor:g?[151,62,15]:[44,36,32],textColor:255},
+      alternateRowStyles:{fillColor:[247,245,242]},
+      columnStyles:{0:{cellWidth:12},1:{fontStyle:'bold'},2:{cellWidth:29},3:{cellWidth:42},4:{cellWidth:23}},
+      didDrawCell:({section,column,cell})=>{
+        if(section==='body'&&(column.index===4||(g&&column.index===3)))
+          doc.setDrawColor(50).setLineWidth(.3).rect(cell.x+cell.width-(column.index===4?14.5:9),cell.y+cell.height/2-3,6,6);
+      }
+    });
+    y=doc.lastAutoTable.finalY+6;
+  });
+  const n=doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){
+    doc.setPage(i).setFont('helvetica','normal').setFontSize(9).setTextColor(65);
+    doc.text('Marque X ao receber e registre no painel. Confirme a presença separadamente.',12,289);
+    doc.text(i+' / '+n,198,289,{align:'right'});
+  }
+  doc.save('recepcao-retiro.pdf');
+};
