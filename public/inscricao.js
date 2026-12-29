@@ -29,3 +29,12 @@ $('f').addEventListener('submit', async e => {
     location.href = d.link || '/obrigado?id=' + d.id;
   } catch { livre(true); mostra('Não foi possível enviar. Confira a internet e tente de novo.'); }
 });
+
+// Música tema: o botão aparece quando existe o arquivo public/musica.mp3.
+(async () => {
+  try { const r = await fetch('musica.mp3', { method: 'HEAD' }); if (!r.ok || !(r.headers.get('content-type') || '').startsWith('audio')) return; } catch { return; }
+  const a = new Audio(); a.preload = 'none'; a.loop = true; a.src = 'musica.mp3';
+  const b = $('som'), pinta = () => { b.textContent = a.paused ? 'Ouvir a música do retiro' : 'Pausar a música'; b.setAttribute('aria-pressed', !a.paused); };
+  a.onplay = a.onpause = pinta; b.hidden = false;
+  b.onclick = () => { if (a.paused) a.play().catch(() => { b.textContent = 'Não foi possível tocar'; }); else a.pause(); };
+})();

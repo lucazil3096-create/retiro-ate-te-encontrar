@@ -35,6 +35,10 @@ Faça uma inscrição de verdade com Pix, veja se ela aparece como paga em `/adm
 - Excluir alguém do painel não devolve o dinheiro.
 - Há dados de saúde e de menores no banco. Depois do retiro, apague as inscrições.
 
+## Música tema
+
+Coloque o arquivo em `public/musica.mp3` (até 25 MB) e o botão de ouvir aparece na ficha. Use só música que vocês tenham direito de publicar.
+
 ## Testar no computador
 
 `npm install` e `npm test`. O teste usa um Mercado Pago de mentira.
