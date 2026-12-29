@@ -32,6 +32,8 @@ const F = { nome: 'Jovem de Teste', nasc: '2010-02-07', fone: '(21) 99999-5555',
 let falhou;
 try {
   assert.equal((await c('admin/inscritos')).s, 401); assert.equal((await c('admin/ajustes')).s, 401); assert.equal((await c('admin/ajustes', 'POST', {})).s, 401);
+  const antiga = /ANTIGAS = \['(\w+)'/.exec(readFileSync('src/sistema.js', 'utf8'))[1];
+  await (await import('../src/banco.js')).DB.prepare('INSERT INTO ajustes VALUES (?,?)').bind('senha', JSON.stringify({ sal: antiga, hash: 'x', sessao: 'y' })).run();
   if (process.env.SENHA_INICIAL) { assert.equal((await c('admin/entrar', 'POST', { senha: process.env.SENHA_INICIAL + 'x' })).s, 401); assert.equal((await c('admin/entrar', 'POST', { senha: process.env.SENHA_INICIAL })).s, 200); assert.equal((await c('admin/entrar', 'POST', { senha: ' ' + process.env.SENHA_INICIAL.toUpperCase() })).s, 200); await zera(); }
   ck = (await c('admin/entrar', 'POST', { senha: 'recuperacao-123' })).h.get('set-cookie').split(';')[0];
   assert.equal((await c('admin/mercadopago', 'POST', { token: 'token-errado-que-nao-existe' })).s, 400);
