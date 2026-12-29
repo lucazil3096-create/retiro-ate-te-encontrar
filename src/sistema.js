@@ -285,7 +285,7 @@ async function api(req, env, url) {
   const rota = url.pathname.slice(5), met = req.method;
   await prepara(env); await carregaAjustes(env);
   if (rota.startsWith('admin/')) return admin(req, env, url, rota.slice(6));
-  if (rota === 'site' && met === 'GET') return json({ ...env.cfg, online: env.pag.modo === 'auto' });
+  if (rota === 'site' && met === 'GET') return json({ ...env.cfg, online: env.pag.modo === 'auto', ultimoErro: env.seg.erro ? env.seg.erro.texto.slice(0, 300) : null });
   if (rota === 'inscricao' && met === 'POST') {
     if (!env.cfg.abertas) throw new Erro('As inscrições estão fechadas.', 403);
     const b = await corpo(req), f = ficha(b); await limita(env, req, 'ficha', 40, 60);
