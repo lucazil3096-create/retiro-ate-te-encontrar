@@ -51,12 +51,14 @@ let aoEntrar = () => {};
 // Cole o link do YouTube aqui, ou deixe vazio e coloque o arquivo em public/musica.mp3.
 const YOUTUBE = 'https://www.youtube.com/watch?v=gNa42PJJ-m0';
 const MUSICA = 'Até Te Encontrar, Rebeca Carvalho e Gabriela Rocha';
+// Teste: abrir o site com ?mp3 no fim do endereço usa o arquivo no lugar do YouTube.
+const TESTE_MP3 = new URLSearchParams(location.search).has('mp3');
 (async () => {
-  $('mnome').textContent = MUSICA;
+  $('mnome').textContent = TESTE_MP3 ? 'Música de teste' : MUSICA;
   const icone = toca => { $('ic').setAttribute('d', toca ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'); $('som').setAttribute('aria-label', toca ? 'Pausar a música tema' : 'Tocar a música tema'); };
   // O celular só libera som depois de um toque, então a música começa no botão da abertura.
   const abre = toca => { aoEntrar = toca; $('mudo').hidden = false; };
-  const yt = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/.exec(YOUTUBE);
+  const yt = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/.exec(TESTE_MP3 ? '' : YOUTUBE);
   if (yt) {
     $('barra').hidden = true; $('toca').hidden = false;
     $('som').onclick = () => {
