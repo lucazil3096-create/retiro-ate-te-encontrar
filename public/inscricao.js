@@ -43,7 +43,7 @@ $('f').addEventListener('submit', async e => {
   if (!v('enome')) return falha('enome', 'Escreva o nome do contato de emergência.');
   if (!fone('efone')) return falha('efone', 'Escreva o telefone do contato com DDD.');
   if (etapa===1) return mostraEtapa(2);
-  const cfg=await SITE;
+  const cfg=oferta || await SITE;
   const camisa=cfg?.vender && $('adicionar').checked ? {cor:v('cor'),tamanho:v('tam')} : null;
   if(camisa&&!camisa.cor)return falha('cor','Escolha a cor.');
   if(camisa&&!camisa.tamanho)return falha('tam','Escolha o tamanho.');
@@ -128,17 +128,35 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
 }
 
 function valorPedido(c){return Math.round((c.preco+(c.vender&&$('adicionar').checked?c.camiseta:0))*100)/100}
-SITE.then(c=>{
-  if(!c?.vender)return;
+let oferta=null;
+async function mostrarCamiseta(c){
+  const retry=$('recarregar');
+  retry.hidden=true;
+  if(c?.vender===false){$('loja').hidden=true;return}
+  if(!c?.vender || !(c.camiseta>0) || !(c.preco>0)){
+    $('adicional').textContent='Não foi possível carregar a opção de camiseta.';
+    retry.hidden=false;
+    retry.onclick=async()=>{
+      retry.disabled=true;
+      try{
+        const res=await fetch('/api/site?atual='+Date.now(),{cache:'no-store'});
+        await mostrarCamiseta(res.ok?await res.json():null);
+      }catch{await mostrarCamiseta(null)}
+      finally{retry.disabled=false}
+    };
+    return;
+  }
+  oferta=c;
+  $('adicionar').disabled=false;
   const reais=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   $('loja').hidden=false;
   for(const k of ['preta','bege']){
-    const foto=$(k), frente=c.fotos[k]||k+'.webp';
+    const foto=$(k), frente=c.fotos?.[k]||k+'.webp';
     foto.src=frente;
-    if(c.fotos[k+'Verso']){
+    if(c.fotos?.[k+'Verso']){
       const btn=document.createElement('button');
       btn.type='button';btn.textContent='Ver costas';
-      btn.onclick=()=>{const costas=btn.textContent==='Ver costas';foto.src=costas?c.fotos[k+'Verso']:frente;btn.textContent=costas?'Ver frente':'Ver costas'};
+      btn.onclick=()=>{const costas=btn.textContent==='Ver costas';foto.src=costas?c.fotos?.[k+'Verso']:frente;btn.textContent=costas?'Ver frente':'Ver costas'};
       foto.parentElement.append(btn);
     }
   }
@@ -148,4 +166,5 @@ SITE.then(c=>{
     $('soma').textContent='Total da inscrição'+($('adicionar').checked?' com camiseta':'')+'  '+reais(valorPedido(c));
   };
   $('adicionar').onchange=atualiza;atualiza();
-});
+}
+SITE.then(mostrarCamiseta);
