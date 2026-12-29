@@ -1,9 +1,9 @@
 const $ = i => document.getElementById(i), av = t => { $('av').textContent = t; };
-const C = [['nome', 'Nome'], ['nasc', 'Nascimento'], ['fone', 'WhatsApp'], ['resp', 'Responsável'], ['resp_fone', 'WhatsApp do responsável'], ['aut', 'Responsável autorizou'], ['emerg', 'Contato de emergência'], ['emerg_fone', 'Telefone de emergência'], ['saude', 'Saúde'], ['escolha', 'Forma de pagamento'], ['status', 'Situação']];
+const C = [['nome', 'Nome'], ['nasc', 'Idade'], ['fone', 'WhatsApp'], ['resp', 'Responsável'], ['resp_fone', 'WhatsApp do responsável'], ['aut', 'Responsável autorizou'], ['emerg', 'Contato de emergência'], ['emerg_fone', 'Telefone de emergência'], ['saude', 'Saúde'], ['escolha', 'Forma de pagamento'], ['status', 'Situação']];
 const FORMAS = { '': 'não informado', online: 'Pix ou cartão', pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
 const falta = r => r.status === 'Devolvido' ? 'Pagamento devolvido' : r.escolha === 'dinheiro' ? 'Vai pagar em dinheiro' : (r.avisou ? 'Avisou que pagou, confira' : 'Falta pagar') + (r.escolha ? ', ' + FORMAS[r.escolha] : '');
 const nz = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const idade = n => 2027 - n.slice(0, 4) - (n.slice(5, 7) + n.slice(8) > '0206' ? 1 : 0), br = n => n.split('-').reverse().join('/');
+const idade = n => /^\d{1,3}$/.test(n) ? +n : 2027 - n.slice(0, 4) - (n.slice(5, 7) + n.slice(8) > '0206' ? 1 : 0); // as primeiras fichas têm a data de nascimento
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 let pronto = false, rows = [], site = {}, preco = 0, edit = null, conf = false;
 const api = async (rota, method = 'GET', b) => {
@@ -34,7 +34,7 @@ const pinta = () => {
   const k = conta(), vs = visiveis(); $('n1').textContent = k.pg; $('n2').textContent = k.din; $('n3').textContent = k.pe; $('n4').textContent = k.men.length;
   const cartao = r => {
     const p = el('div', 'p'), a = el('div'), b = el('div'), c = el('div', 'a'), i = idade(r.nasc);
-    a.append(el('strong', '', r.nome), el('p', '', i + ' anos no retiro' + (r.fone ? ', ' + r.fone : '')), el('p', r.status === 'Devolvido' || r.status === 'Pendente' && r.avisou ? 'dev' : 's', r.status === 'Pago' ? 'Pago: ' + (r.forma || 'sem detalhe') : falta(r)));
+    a.append(el('strong', '', r.nome), el('p', '', i + ' anos' + (r.fone ? ', ' + r.fone : '')), el('p', r.status === 'Devolvido' || r.status === 'Pendente' && r.avisou ? 'dev' : 's', r.status === 'Pago' ? 'Pago: ' + (r.forma || 'sem detalhe') : falta(r)));
     if(r.camisa) a.append(el('strong','','Camisetas: '+pedidoDe(r)+' · Total '+Number(r.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})));
     if (i < 18) b.append(el('p', r.aut ? '' : 'al', 'Responsável: ' + (r.resp || 'não informado') + (r.resp_fone ? ', ' + r.resp_fone : '') + (r.aut ? ' (autorizou)' : ' (sem autorização)')));
     b.append(el('p', '', 'Emergência: ' + (r.emerg || 'não informado') + (r.emerg_fone ? ', ' + r.emerg_fone : '')), el('p', '', 'Saúde: ' + (r.saude || 'não informado')));
@@ -50,7 +50,7 @@ const abre = r => {
   $('campos').replaceChildren(...C.map(([k, n]) => {
     const l = el('label', '', n), ops = { status: ['Pendente', 'Pago', 'Devolvido'], aut: ['não', 'sim'], escolha: Object.keys(FORMAS) }[k]; let i;
     if (ops) { i = el('select'); for (const o of ops) { const x = el('option', '', k === 'escolha' ? FORMAS[o] : o); x.value = o; i.append(x); } i.value = k === 'aut' ? (r?.aut ? 'sim' : 'não') : k === 'escolha' ? r?.escolha || '' : r?.status || 'Pendente'; }
-    else { i = el('input'); i.maxLength = 500; if (k === 'nasc') i.type = 'date'; i.value = r?.[k] || ''; }
+    else { i = el('input'); i.maxLength = 500; i.value = r?.[k] || ''; if (k === 'nasc') { i.inputMode = 'numeric'; i.maxLength = 3; i.value = r ? idade(r.nasc) : ''; } }
     i.id = 'c-' + k; l.htmlFor = i.id; l.append(i); return l;
   }));
   $('ed').hidden = false; $('ed').scrollIntoView({ block: 'center' }); $('c-nome').focus({ preventScroll: true });

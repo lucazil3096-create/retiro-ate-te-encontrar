@@ -29,7 +29,7 @@ const c = async (rota, method = 'GET', b, h = {}) => { const r = await fetch(B +
 const aviso = id => c('mp/aviso', 'POST', { type: 'payment', data: { id } });
 const paga = (id, ref, o = {}) => { pags[id] = { id, external_reference: ref, status: 'approved', currency_id: 'BRL', transaction_amount: 150, payment_method_id: 'pix', payment_type_id: 'bank_transfer', ...o }; };
 async function zera() { (await import('../src/banco.js')).DB.prepare('DELETE FROM tentativas').run(); }
-const F = { nome: 'Jovem de Teste', nasc: '2010-02-07', fone: '(21) 99999-5555', resp: 'Mãe de Teste', resp_fone: '21999995556', aut: true, emerg: 'Tia', emerg_fone: '21999995557', saude: 'nenhum', escolha: 'online' };
+const F = { nome: 'Jovem de Teste', idade: '16', fone: '(21) 99999-5555', resp: 'Mãe de Teste', resp_fone: '21999995556', aut: true, emerg: 'Tia', emerg_fone: '21999995557', saude: 'nenhum', escolha: 'online' };
 let falhou;
 try {
   assert.equal((await c('admin/inscritos')).s, 401); assert.equal((await c('admin/ajustes')).s, 401); assert.equal((await c('admin/ajustes', 'POST', {})).s, 401);
@@ -53,7 +53,7 @@ try {
   const velha = ck; const tr = await c('admin/senha', 'POST', { atual: 'recuperacao-123', nova: 'senha-de-teste-123' }); assert.equal(tr.s, 200); globalThis.ckA = tr.h.get('set-cookie').split(';')[0]; assert.equal((await c('admin/ajustes')).s, 401, 'trocar a senha derruba as sessões'); ck = '';
   await zera();
   assert.equal((await c('inscricao', 'POST', { ...F, aut: false })).s, 400);
-  assert.equal((await c('inscricao', 'POST', { ...F, nasc: '2010-02-31' })).s, 400);
+  assert.equal((await c('inscricao', 'POST', { ...F, idade: '0' })).s, 400); assert.equal((await c('inscricao', 'POST', { ...F, idade: 'abc' })).s, 400); assert.equal((await c('inscricao', 'POST', { ...F, idade: '17', aut: false })).s, 400, 'menor precisa de autorização');
   const a = await c('inscricao', 'POST', F); assert.equal(a.s, 201); assert.match(a.d.link, /^https:/); const id = a.d.id;
   assert.equal(prefs[0].items[0].unit_price, 150); assert.equal(prefs[0].external_reference, id); assert.ok(!('purpose' in prefs[0]), 'não exigir conta Mercado Pago'); assert.ok(prefs[0].notification_url.endsWith('/api/mp/aviso')); assert.deepEqual(prefs[0].payment_methods.excluded_payment_types, [{ id: 'ticket' }], 'nenhuma forma escondida');
   assert.equal((await c('inscricao', 'POST', F)).d.id, id, 'repetir a ficha não duplica'); assert.equal(prefs.length, 1);
@@ -63,6 +63,7 @@ try {
   delete pags[1]; paga(2, id); await aviso(2); assert.equal(await st(id), 'Pago');
   assert.equal((await c('inscricao', 'POST', F)).s, 409); assert.equal((await c(`inscricao/${id}/escolher`, 'POST', { escolha: 'online' })).s, 409);
   const ss = await c('inscricao', 'POST', { ...F, nome: 'Sem Saude', saude: '', escolha: 'dinheiro' }); assert.equal(ss.s, 201, 'saúde é opcional'); await (await import('../src/banco.js')).DB.prepare('DELETE FROM inscritos WHERE id=?').bind(ss.d.id).run();
+  { const v = { ...F, nome: 'Ficha Antiga', nasc: '1999-03-22' }; delete v.idade; const a1 = await c('inscricao', 'POST', v); assert.equal(a1.s, 201, 'página antiga aberta ainda funciona'); assert.equal((await c('inscricao', 'POST', { ...F, nome: 'Ficha Antiga', idade: '27' })).d.id, a1.d.id, 'trocar data por idade não duplica'); await (await import('../src/banco.js')).DB.prepare('DELETE FROM inscritos WHERE id=?').bind(a1.d.id).run(); }
   // ---- camisetas: opcionais, várias, mudar e cancelar ----
   { const X = { ...F, nome: 'Com Camiseta' }, q = (camisas, total, o = {}) => c('inscricao', 'POST', { ...X, camisas, total, ...o }), linha = async i => (await (await import('../src/banco.js')).DB.prepare('SELECT * FROM inscritos WHERE id=?').bind(i).first());
     for (const ruim of [{ Z: 1 }, { M: -1 }, { M: 1.5 }, { M: 11 }, { M: '2' }, [1]]) assert.equal((await q(ruim, 199)).s, 400);
@@ -82,7 +83,7 @@ try {
   assert.match((await c(`inscricao/${dn.d.id}/escolher`, 'POST', { escolha: 'cartao' })).d.link, /^https/);
   await c(`inscricao/${dn.d.id}/escolher`, 'POST', { escolha: 'dinheiro' }); globalThis.dn = dn.d.id;
   const pub = await c('inscricao/' + id); assert.deepEqual(Object.keys(pub.d).sort(), ['nome', 'status', 'valor']);
-  cai = true; assert.equal((await aviso(2)).s, 502, 'pede novo aviso'); const s2 = await c('inscricao', 'POST', { ...F, nome: 'Adulto Teste', nasc: '1990-01-01' }); assert.equal(s2.s, 201); assert.equal(s2.d.link, null); cai = false;
+  cai = true; assert.equal((await aviso(2)).s, 502, 'pede novo aviso'); const s2 = await c('inscricao', 'POST', { ...F, nome: 'Adulto Teste', idade: '36' }); assert.equal(s2.s, 201); assert.equal(s2.d.link, null); cai = false;
   assert.equal((await c('admin/entrar', 'POST', { senha: 'errada' })).s, 401);
   assert.equal((await c('admin/entrar', 'POST', { senha: 'senha-de-teste-123' }, { origin: 'https://outro.site' })).s, 403);
   await c('admin/entrar', 'POST', { senha: 'errada2' });

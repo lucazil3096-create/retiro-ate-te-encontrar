@@ -8,9 +8,11 @@ for (const campo of document.querySelectorAll('#f input[type="tel"]')) {
     campo.setSelectionRange(pos, pos);
   });
 }
-const idade = () => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec($('nasc').value); return m ? 2027 - m[1] - (m[2] + m[3] > '0206' ? 1 : 0) : null; };
-const ajusta = () => { const i = idade(); $('menor').hidden = !(i !== null && i >= 0 && i < 18); };
-$('nasc').addEventListener('input', ajusta); ajusta();
+const idade = () => /^\d{1,3}$/.test($('idade').value) ? +$('idade').value : null;
+// Com um número só, espera a pessoa terminar de digitar para não abrir a parte do responsável à toa.
+const ajusta = digitando => { const i = idade(); $('menor').hidden = !(i !== null && i >= 1 && i < 18) || digitando === true && i < 10; };
+$('idade').addEventListener('change', ajusta);
+$('idade').addEventListener('input', () => { $('idade').value = $('idade').value.replace(/\D/g, ''); ajusta(true); }); ajusta();
 $('f').addEventListener('input', e => e.target.classList.remove('ruim'));
 const mostra = t => { $('erro').textContent = t; $('erro').hidden = false; };
 const falha = (id, t) => { const bloco=$(id).closest('[data-etapa]'); if(bloco && Number(bloco.dataset.etapa)!==etapa) mostraEtapa(Number(bloco.dataset.etapa),false); mostra(t); const e = $(id); if (e.type !== 'checkbox' && e.type !== 'radio') e.classList.add('ruim'); e.focus(); e.scrollIntoView({ block: 'center' }); };
@@ -39,7 +41,7 @@ $('f').addEventListener('submit', async e => {
   e.preventDefault(); ajusta(); $('erro').hidden = true;
   const menor = !$('menor').hidden, fone = i => v(i).replace(/\D/g, '').length >= 10, i = idade();
   if (!v('nome').includes(' ')) return falha('nome', 'Escreva o nome completo.');
-  if (i === null || i < 0 || i > 110) return falha('nasc', 'Confira a data de nascimento.');
+  if (i === null || i < 1 || i > 110) return falha('idade', 'Escreva a sua idade.');
   if (!fone('fone')) return falha('fone', 'Escreva o WhatsApp com DDD.');
   if (menor) {
     if (!v('rnome')) return falha('rnome', 'Escreva o nome do responsável.');
@@ -60,7 +62,7 @@ $('f').addEventListener('submit', async e => {
   const pag = document.querySelector('[name=pag]:checked'); if (!pag) return falha('online', 'Escolha como você vai pagar.');
   livre(false);
   try {
-    const r = await fetch('/api/inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: v('nome'), nasc: $('nasc').value, fone: v('fone'), resp: v('rnome'), resp_fone: v('rfone'), aut: menor && $('raut').checked, emerg: v('enome'), emerg_fone: v('efone'), saude: v('saude'), camisas,total,escolha: pag.value }) });
+    const r = await fetch('/api/inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: v('nome'), idade: $('idade').value, fone: v('fone'), resp: v('rnome'), resp_fone: v('rfone'), aut: menor && $('raut').checked, emerg: v('enome'), emerg_fone: v('efone'), saude: v('saude'), camisas,total,escolha: pag.value }) });
     const d = await r.json(); if (!r.ok) { livre(true); return mostra(d.erro); }
     location.href = d.link || '/obrigado?id=' + d.id;
   } catch { livre(true); mostra('Não foi possível enviar. Confira a internet e tente de novo.'); }

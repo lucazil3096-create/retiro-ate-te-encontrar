@@ -70,16 +70,16 @@ async function corpo(req) {
 }
 const txt = (v, n) => (typeof v === 'string' ? v : '').replace(/\s+/g, ' ').trim().slice(0, n);
 const foneOk = f => { const n = f.replace(/\D/g, '').length; return n >= 10 && n <= 15; };
-function idade(iso) { // no primeiro dia do retiro
-  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso); if (!m) return null;
+function idade(iso) { // a coluna nasc guarda a idade; as primeiras fichas têm a data de nascimento
+  if (/^\d{1,3}$/.test(iso)) return +iso; const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso); if (!m) return null;
   const d = new Date(iso + 'T00:00:00Z'); if (isNaN(d) || d.toISOString().slice(0, 10) !== iso) return null;
   return 2027 - +m[1] - (m[2] + m[3] > '0206' ? 1 : 0);
 }
 function ficha(b, admin) {
-  const f = { nome: txt(b.nome, 120), nasc: txt(b.nasc, 10), fone: txt(b.fone, 25), resp: txt(b.resp, 120), resp_fone: txt(b.resp_fone, 25), aut: b.aut === true ? 1 : 0, emerg: txt(b.emerg, 120), emerg_fone: txt(b.emerg_fone, 25), saude: txt(b.saude, 500), escolha: Object.hasOwn(ESCOLHAS, b.escolha) ? b.escolha : '' };
+  const f = { nome: txt(b.nome, 120), nasc: txt(b.idade ?? b.nasc, 10), fone: txt(b.fone, 25), resp: txt(b.resp, 120), resp_fone: txt(b.resp_fone, 25), aut: b.aut === true ? 1 : 0, emerg: txt(b.emerg, 120), emerg_fone: txt(b.emerg_fone, 25), saude: txt(b.saude, 500), escolha: Object.hasOwn(ESCOLHAS, b.escolha) ? b.escolha : '' };
   const i = idade(f.nasc);
   if (!f.nome) throw new Erro('Escreva o nome.');
-  if (i === null || i < 0 || i > 110) throw new Erro('Confira a data de nascimento.');
+  if (i === null || i < 1 || i > 110) throw new Erro('Confira a idade.');
   if (admin) return f;
   if (!f.nome.includes(' ')) throw new Erro('Escreva o nome completo.');
   if (!foneOk(f.fone)) throw new Erro('Escreva o WhatsApp com DDD.');
@@ -241,7 +241,7 @@ async function api(req, env, url) {
     if (!env.cfg.abertas) throw new Erro('As inscrições estão fechadas.', 403);
     const b = await corpo(req), f = ficha(b); await limita(env, req, 'ficha', 40, 60);
     if (f.escolha === 'online' && !env.MP_ACCESS_TOKEN) throw new Erro('O pagamento online está indisponível. Tente mais tarde ou fale com a equipe.', 503);
-    let r = await env.DB.prepare('SELECT * FROM inscritos WHERE nome=? COLLATE NOCASE AND nasc=? AND fone=?').bind(f.nome, f.nasc, f.fone).first();
+    let r = await env.DB.prepare('SELECT * FROM inscritos WHERE nome=? COLLATE NOCASE AND fone=? ORDER BY status=\'Pago\' DESC LIMIT 1').bind(f.nome, f.fone).first();
     if (r?.status === 'Pago') throw new Erro('Já existe uma inscrição paga com esses dados.', 409);
     if (r) { r.escolha = f.escolha; await env.DB.prepare(`UPDATE inscritos SET ${COLS.map(c => c + '=?')}, link=? WHERE id=?`).bind(...COLS.map(c => f[c]), r.link, r.id).run(); }
     else {
