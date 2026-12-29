@@ -43,14 +43,14 @@ let aoEntrar = () => {};
   ceu.onpointerup = e => { if (y0 !== null && e.clientY - y0 < 12) entra(); y0 = null; };
   $('mudo').onclick = () => c.close();
   c.onclose = () => scrollTo(0, 0);
-  c.showModal();
+  c.showModal(); c.focus();
   // Começa quando todas as camadas carregaram, ou em 3 segundos.
   Promise.race([Promise.all([...p.querySelectorAll('img')].map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 3000))]).then(() => { p.classList.add('vai'); c.classList.add('capa-pronta'); });
 }
 // ---------- Música tema ----------
 // Cole o link do YouTube aqui, ou deixe vazio e coloque o arquivo em public/musica.mp3.
 const YOUTUBE = 'https://www.youtube.com/watch?v=gNa42PJJ-m0';
-const MUSICA = 'Música tema do retiro';
+const MUSICA = 'Até Te Encontrar, Rebeca Carvalho e Gabriela Rocha';
 (async () => {
   $('mnome').textContent = MUSICA;
   const icone = toca => { $('ic').setAttribute('d', toca ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'); $('som').setAttribute('aria-label', toca ? 'Pausar a música tema' : 'Tocar a música tema'); };
