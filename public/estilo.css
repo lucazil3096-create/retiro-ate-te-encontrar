@@ -255,8 +255,18 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus{background:whi
  .retiro #capa .ceu::before,.retiro .arte::before{background:linear-gradient(#eee7e2 0%,#f4e9df 78%,#534a43 88%,#101114 98%);transform:none;filter:none}
 }
 
-.encomenda{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;align-items:center;margin-top:44px;padding-top:32px;border-top:1px solid var(--line)}
-.encomenda img{display:block;width:100%;height:auto;border-radius:12px}
+.encomenda{display:grid;gap:22px;align-items:center;margin-top:44px;padding-top:36px;border-top:1px solid var(--line)}
+@media(min-width:600px){.encomenda{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.quadro{position:relative;aspect-ratio:900/985;overflow:hidden;border-radius:14px;background:radial-gradient(circle at 50% 45%,#34353b,#1a1b1f 75%)}
+.vista{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s}
+.vista.ativa{opacity:1;visibility:visible;transition:opacity .7s}
+model-viewer.vista{--poster-color:transparent;--progress-bar-color:transparent;background:transparent;cursor:grab}
+.pontos{display:flex;justify-content:center;gap:2px;margin-top:4px}
+.pontos button{display:grid;place-items:center;min-width:44px;height:44px;padding:0;border:0;background:none;color:var(--soft);font:600 13px system-ui,sans-serif;cursor:pointer}
+.pontos [aria-pressed=true]{color:var(--ink)}
+.pontos .pt::before{content:"";width:9px;height:9px;border-radius:9px;background:#5b5d64;transition:width .3s,background .3s}
+.pontos .pt[aria-pressed=true]::before{width:24px;background:var(--or)}
+@media(prefers-reduced-motion:reduce){.vista,.vista.ativa{transition:none}}
 .encomenda h2{margin:0}.encomenda p{margin:8px 0 14px;color:var(--soft);font-size:15px}
 .encomenda .bt{display:flex;align-items:center;justify-content:center;width:100%;margin:0;padding:0 8px;text-decoration:none;white-space:nowrap}
 .tirar{min-height:44px;padding:8px 0;border:0;background:none;color:var(--ink);font:500 15px system-ui,sans-serif;text-decoration:underline;cursor:pointer}

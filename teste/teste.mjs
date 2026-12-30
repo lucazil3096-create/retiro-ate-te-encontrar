@@ -11,7 +11,7 @@ const mp = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c); 
   const p = pags[u.pathname.split('/').pop()]; ok(p || {}, p ? 200 : 404); }); }).listen(8799);
 rmSync('.teste', { recursive: true, force: true }); mkdirSync('.teste');
 Object.assign(process.env, { ADMIN_SENHA: 'recuperacao-123', MP_API: 'http://127.0.0.1:8799', TURSO_DATABASE_URL: 'file:.teste/banco.db' });
-const api = await import('../api/index.js'), tipos = { html: 'text/html', js: 'text/javascript', css: 'text/css', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2' };
+const api = await import('../api/index.js'), tipos = { html: 'text/html', js: 'text/javascript', css: 'text/css', jpg: 'image/jpeg', webp: 'image/webp', glb: 'model/gltf-binary', woff2: 'font/woff2' };
 const cabs = JSON.parse(readFileSync('vercel.json')).headers.map(g => Object.fromEntries(g.headers.map(h => [h.key, h.value]))), PK = 'APP_USR-12345678-abcd-abcd-abcd-1234567890ab';
 // Imita a Vercel: páginas de public/ e /api/* reescrito para api/index.
 const w = http.createServer((q, r) => { const l = []; q.on('data', c => l.push(c)); q.on('end', async () => {
@@ -23,7 +23,7 @@ const w = http.createServer((q, r) => { const l = []; q.on('data', c => l.push(c
   }
   let f = 'public' + (u.pathname === '/' ? '/index.html' : u.pathname); if (!existsSync(f)) f += '.html';
   if (!existsSync(f)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { ...cabs[0], 'content-type': tipos[f.split('.').pop()] || 'application/octet-stream' }); r.end(readFileSync(f)); }); }).listen(8788);
+  r.writeHead(200, { ...cabs[u.pathname === '/' ? 0 : 1], 'content-type': tipos[f.split('.').pop()] || 'application/octet-stream' }); r.end(readFileSync(f)); }); }).listen(8788);
 const B = 'http://127.0.0.1:8788'; let ck = '';
 const c = async (rota, method = 'GET', b, h = {}) => { const r = await fetch(B + '/api/' + rota, { method, headers: { origin: B, cookie: ck, ...(b ? { 'content-type': 'application/json' } : {}), ...h }, body: b && JSON.stringify(b) }); return { s: r.status, d: await r.json(), h: r.headers }; };
 const aviso = id => c('mp/aviso', 'POST', { type: 'payment', data: { id } });

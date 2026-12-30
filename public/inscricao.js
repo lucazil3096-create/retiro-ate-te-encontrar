@@ -131,3 +131,41 @@ SITE.then(c => {
   if (!(c?.preco > 0)) return;
   $('soma').textContent = c.preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); $('resumo').hidden = false;
 });
+
+// ---------- Camiseta: o 3D alterna com as fotos ----------
+{
+  const caixa = $('giro'), quadro = caixa.querySelector('.quadro'), fotos = [...quadro.querySelectorAll('.vista')], calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let tres = null, ordem = [...fotos], pos = 0, parado = calmo, visivel = false, relogio;
+  const marca = () => {
+    const atual = ordem[pos];
+    for (const v of new Set(ordem)) { v.classList.toggle('ativa', v === atual); v.setAttribute('aria-hidden', v !== atual); }
+    for (const b of $('pontos').querySelectorAll('.pt')) b.setAttribute('aria-pressed', b.vista === atual);
+    if (tres) { const gira = tres === atual && visivel && !parado; if (gira && !tres.autoRotate) tres.resetTurntableRotation(0); tres.autoRotate = gira; }
+  };
+  const agenda = ms => { clearTimeout(relogio); if (visivel && !parado) relogio = setTimeout(() => { pos = (pos + 1) % ordem.length; marca(); agenda(); }, ms || (ordem[pos] === tres ? 9200 : 4000)); };
+  const pontos = () => {
+    const nomes = new Map([[tres, 'Ver a camiseta em 3D'], [fotos[0], 'Ver a foto da camiseta feminina'], [fotos[1], 'Ver a foto da camiseta masculina']]);
+    const pausa = document.createElement('button'), texto = () => { pausa.textContent = parado ? 'Rodar' : 'Pausar'; };
+    pausa.type = 'button'; texto(); pausa.onclick = () => { parado = !parado; texto(); marca(); agenda(); };
+    $('pontos').replaceChildren(...[...new Set(ordem)].map(v => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pt'; b.vista = v; b.setAttribute('aria-label', nomes.get(v)); b.onclick = () => { pos = ordem.indexOf(v); marca(); agenda(12000); }; return b; }), pausa);
+  };
+  const carrega3d = async () => {
+    // Se o aparelho não abrir o 3D, ficam só as fotos.
+    if (navigator.connection?.saveData) return;
+    try {
+      await import('./model-viewer.js');
+      const m = document.createElement('model-viewer');
+      for (const [a, v] of Object.entries({ class: 'vista', alt: 'Camiseta do retiro em 3D. Arraste para girar.', 'camera-controls': '', 'disable-zoom': '', 'disable-pan': '', 'touch-action': 'pan-y', 'rotation-per-second': '45deg', 'auto-rotate-delay': '1200', 'interaction-prompt': 'none', 'camera-orbit': '0deg 86deg 105%', 'min-camera-orbit': 'auto 60deg auto', 'max-camera-orbit': 'auto 105deg auto', 'tone-mapping': 'none', 'shadow-intensity': '0', loading: 'eager', src: 'camiseta.glb' })) m.setAttribute(a, v);
+      m.addEventListener('load', () => { tres = m; ordem = [m, fotos[0], m, fotos[1]]; pos = 0; pontos(); marca(); agenda(); }, { once: true });
+      m.addEventListener('error', () => { if (!tres) m.remove(); });
+      // Enquanto a pessoa gira com o dedo, não troca para a foto.
+      m.addEventListener('camera-change', e => { if (e.detail.source === 'user-interaction') agenda(9000); });
+      quadro.prepend(m);
+    } catch (e) { console.warn('3D indisponível', e); }
+  };
+  pontos(); marca();
+  if ('IntersectionObserver' in window) {
+    const perto = new IntersectionObserver(l => { if (l.some(x => x.isIntersecting)) { perto.disconnect(); carrega3d(); } }, { rootMargin: '500px' }); perto.observe(caixa);
+    new IntersectionObserver(l => { visivel = l.at(-1).isIntersecting; marca(); agenda(); }, { threshold: .3 }).observe(caixa);
+  }
+}
