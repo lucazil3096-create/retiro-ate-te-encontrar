@@ -1,8 +1,8 @@
 [
   [
     8,
-    "const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Nosso Coração Queima', youtube: 'https://www.youtube.com/watch?v=px3ogMWZPZE', abertas: true };\n",
-    "const PADRAO = { camiseta:49, vender:false, fotos:{}, preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Nosso Coração Queima', youtube: 'https://www.youtube.com/watch?v=px3ogMWZPZE', abertas: true };\n"
+    "const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth', musica: 'Nosso Coração Queima', youtube: 'https://www.youtube.com/watch?v=px3ogMWZPZE', abertas: true };\n",
+    "const PADRAO = { camiseta:49, vender:false, fotos:{}, preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth', musica: 'Nosso Coração Queima', youtube: 'https://www.youtube.com/watch?v=px3ogMWZPZE', abertas: true };\n"
   ],
   [
     30,

@@ -32,8 +32,8 @@ async function zera() { (await import('../src/banco.js')).DB.prepare('DELETE FRO
 const F = { nome: 'Jovem de Teste', idade: '16', fone: '(21) 99999-5555', resp: 'Mãe de Teste', resp_fone: '21999995556', aut: true, emerg: 'Tia', emerg_fone: '21999995557', saude: 'nenhum', escolha: 'online' };
 let falhou;
 try {
-  { const { DB } = await import('../src/banco.js'); await c('site'); await DB.prepare("DELETE FROM ajustes WHERE chave='musica2'").run();
-    await DB.prepare("INSERT INTO ajustes VALUES ('site',?)").bind(JSON.stringify({ preco: 7, musica: 'Velha', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0' })).run(); const m = (await c('site')).d; assert.match(m.youtube, /px3ogMWZPZE/); assert.equal(m.musica, 'Nosso Coração Queima'); assert.equal(m.preco, 7, 'o resto fica igual');
+  { const { DB } = await import('../src/banco.js'); await c('site'); await DB.prepare("DELETE FROM ajustes WHERE chave IN ('musica2','local2')").run();
+    await DB.prepare("INSERT INTO ajustes VALUES ('site',?)").bind(JSON.stringify({ preco: 7, onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Velha', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0' })).run(); const m = (await c('site')).d; assert.match(m.youtube, /px3ogMWZPZE/); assert.equal(m.musica, 'Nosso Coração Queima'); assert.equal(m.preco, 7, 'o resto fica igual'); assert.equal(m.onde, 'Escola Municipal Professora Elizabeth');
     await DB.prepare("DELETE FROM ajustes WHERE chave='site'").run(); }
   assert.equal((await c('admin/inscritos')).s, 401); assert.equal((await c('admin/ajustes')).s, 401); assert.equal((await c('admin/ajustes', 'POST', {})).s, 401);
   const antiga = /ANTIGAS = \['(\w+)'/.exec(readFileSync('src/sistema.js', 'utf8'))[1];
