@@ -132,7 +132,7 @@ SITE.then(c => {
   $('soma').textContent = c.preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); $('resumo').hidden = false;
 });
 
-// ---------- Camiseta: o 3D alterna com as fotos ----------
+// ---------- Camiseta: primeiro as fotos, depois o 3D ----------
 {
   const caixa = $('giro'), quadro = caixa.querySelector('.quadro'), fotos = [...quadro.querySelectorAll('.vista')], calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let tres = null, ordem = [...fotos], pos = 0, parado = calmo, visivel = false, relogio;
@@ -156,7 +156,7 @@ SITE.then(c => {
       await import('./model-viewer.js');
       const m = document.createElement('model-viewer');
       for (const [a, v] of Object.entries({ class: 'vista', alt: 'Camiseta do retiro em 3D. Arraste para girar.', 'camera-controls': '', 'disable-zoom': '', 'disable-pan': '', 'touch-action': 'pan-y', 'rotation-per-second': '45deg', 'auto-rotate-delay': '1200', 'interaction-prompt': 'none', 'camera-orbit': '0deg 86deg 105%', 'min-camera-orbit': 'auto 60deg auto', 'max-camera-orbit': 'auto 105deg auto', 'tone-mapping': 'none', 'shadow-intensity': '0', loading: 'eager', src: 'camiseta.glb' })) m.setAttribute(a, v);
-      m.addEventListener('load', () => { tres = m; ordem = [m, fotos[0], m, fotos[1]]; pos = 0; pontos(); marca(); agenda(); }, { once: true });
+      m.addEventListener('load', () => { tres = m; ordem = [...fotos, m]; pontos(); marca(); }, { once: true });
       m.addEventListener('error', () => { if (!tres) m.remove(); });
       // Enquanto a pessoa gira com o dedo, não troca para a foto.
       m.addEventListener('camera-change', e => { if (e.detail.source === 'user-interaction') agenda(9000); });
