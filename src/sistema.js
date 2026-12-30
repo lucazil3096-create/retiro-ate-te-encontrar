@@ -6,7 +6,7 @@ const INICIAL = { sal: '6c8fcaa6a9239c9d5de7721ad1ae2e9253b364741836ffb176ff1370
 // Senhas iniciais anteriores: se alguma ficou guardada no banco, deixa de valer.
 const ANTIGAS = ['f2d40981d6efe4d2f1955f5a7d56c61b73d0bdfe5908c79ea1cbf9f498e5fb09', '78e0637c070657405ba4a37287e439951330f0e9a95c71505bccd8b467a409f1'];
 // O que o painel pode mudar, com o valor inicial.
-const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Até Te Encontrar', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0', abertas: true };
+const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth Teixeira Fernandes', musica: 'Nosso Coração Queima', youtube: 'https://www.youtube.com/watch?v=px3ogMWZPZE', abertas: true };
 const PAG = { modo: 'auto' };
 const preco = env => env.cfg.preco;
 // Como a pessoa vai pagar.
@@ -37,7 +37,7 @@ async function carregaAjustes(env) {
   const o = {}; for (const l of (await env.DB.prepare('SELECT chave, valor FROM ajustes').all()).results) try { o[l.chave] = JSON.parse(l.valor); } catch {}
   if (o.senha && ANTIGAS.includes(o.senha.sal)) delete o.senha;
   // Uma vez só: os links antigos aceitavam só a forma escolhida e pediam login.
-  if (!o.links2) { await env.DB.prepare("UPDATE inscritos SET link=NULL, pix=NULL WHERE status='Pendente'").run(); await grava(env, 'links2', true); }
+  if (!o.links2) { await env.DB.prepare("UPDATE inscritos SET link=NULL, pix=NULL WHERE status='Pendente'").run(); await grava(env, 'links2', true); } if (!o.musica2) { if (/gNa42PJJ-m0/.test(o.site?.youtube)) await grava(env, 'site', o.site = { ...o.site, musica: PADRAO.musica, youtube: PADRAO.youtube }); await grava(env, 'musica2', true); } // idem: troca da música tema
   env.cfg = { ...PADRAO, ...o.site }; env.pag = { ...PAG }; env.seg = o; env.MP_ACCESS_TOKEN = o.mp?.token || env.MP_ACCESS_TOKEN;
 }
 const grava = (env, k, v) => env.DB.prepare('INSERT INTO ajustes VALUES (?,?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor').bind(k, JSON.stringify(v)).run();

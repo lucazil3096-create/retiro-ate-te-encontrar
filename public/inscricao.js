@@ -85,7 +85,7 @@ $('f').addEventListener('submit', async e => {
 //   ?teste    deixa escolher um arquivo do próprio aparelho, que não é enviado a lugar nenhum
 const modo = new URLSearchParams(location.search), NOME_MP3 = 'Música de teste', usaMp3 = modo.has('mp3') || modo.has('teste');
 (async () => {
-  const site = await SITE || { musica: 'Até Te Encontrar', youtube: 'https://www.youtube.com/watch?v=gNa42PJJ-m0', abertas: true }, MUSICA = site.musica || 'Música tema', YOUTUBE = site.youtube;
+  const site = await SITE || { musica: 'Nosso Coração Queima', youtube: 'https://www.youtube.com/watch?v=px3ogMWZPZE', abertas: true }, MUSICA = site.musica || 'Música tema', YOUTUBE = site.youtube;
   if (!site.abertas) { $('fechado').hidden = false; $('f').hidden = true; $('entrar').textContent = 'Entrar'; }
   $('mnome').textContent = usaMp3 ? NOME_MP3 : MUSICA;
   const icone = toca => { $('ic').setAttribute('d', toca ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'); $('som').setAttribute('aria-label', toca ? 'Pausar a música tema' : 'Tocar a música tema'); };
