@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Inscrição | Até Te Encontrar</title><meta name="description" content="Retiro de Jovens Até Te Encontrar, 6 a 9 de fevereiro de 2027. Faça sua inscrição."><link rel="stylesheet" href="estilo.css?v=loja7"></head><body class="retiro">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Inscrição | Até Te Encontrar</title><meta name="description" content="Retiro de Jovens Até Te Encontrar, 6 a 9 de fevereiro de 2027. Faça sua inscrição."><link rel="stylesheet" href="estilo.css?v=loja8"></head><body class="retiro">
 <dialog id="capa" tabindex="-1" aria-label="Retiro de Jovens Até Te Encontrar"><div class="ceu"><div class="palco" id="palco" role="img" aria-label="Cartaz do Retiro de Jovens Até Te Encontrar"><img src="abertura/fundo.webp?v=2" class="fundo" alt=""><i class="sol"></i><img src="abertura/moldura.webp" class="moldura" alt=""><img src="abertura/cruz.webp" class="haste" alt=""><img src="abertura/cruz.webp" class="braco" alt=""><img src="abertura/coroa.webp" class="coroa" alt=""><img src="abertura/ate.webp" class="ate" alt=""><img src="abertura/encontrar.webp" class="encontrar" alt=""><img class="cartaz-final" src="abertura/cartaz.webp" alt=""><b class="topo-ceu"></b></div><div class="po" id="po" aria-hidden="true"></div></div><div class="acao"><div class="intro-line"></div><p data-c="quando">6 a 9 de fevereiro de 2027</p><label id="escolhe" for="arquivo" hidden><span id="nomearq">Escolher música do aparelho (teste)</span><input id="arquivo" type="file" accept="audio/*,.mp3,.m4a"></label><button class="bt zap" id="entrar" type="button">Fazer minha inscrição <span class="seta-cta" aria-hidden="true"></span></button><button class="mudo" id="mudo" type="button" hidden>Abrir sem música</button><div class="realiza"><span>Realização</span><img src="logo-igreja.webp" width="570" height="555" alt="Ministério Aos Pés da Cruz, uma igreja com propósitos"></div></div></dialog>
 <div class="tudo">
 <div class="arte"><img src="arte.jpg" width="1199" height="1312" alt="Cartaz do Retiro de Jovens Até Te Encontrar, Ministério Aos Pés da Cruz"></div>
@@ -13,7 +13,7 @@
 <div><dt>Valor</dt><dd class="preco"><span data-c="preco">R$ 150</span> por pessoa</dd></div>
 </dl>
 <p class="erro" id="fechado" hidden>As inscrições estão fechadas. Fale com a equipe do retiro.</p>
-<form id="f" novalidate><div class="etapas" aria-label="Etapas da inscrição"><div class="etapa-atual" id="etapa-atual" aria-live="polite">Etapa 1 de 4</div><div class="trilho"><i></i><i></i><i></i><i></i></div></div><div data-etapa="0">
+<form id="f" novalidate><div class="etapas" aria-label="Etapas da inscrição"><div class="etapa-atual" id="etapa-atual" aria-live="polite">Etapa 1 de 3</div><div class="trilho"><i></i><i></i><i></i></div></div><div data-etapa="0">
 <section class="bloco"><h2>Seus dados</h2>
 <label class="c" for="nome">Nome completo<input id="nome" autocomplete="name" maxlength="120" required></label>
 <label class="c" for="idade">Idade<input id="idade" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="3" required></label>
@@ -29,16 +29,7 @@
 <label class="c" for="enome">Contato de emergência<input id="enome" maxlength="120" required></label>
 <label class="c" for="efone">Telefone do contato<input id="efone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="25" required></label>
 <label class="c" for="saude">Alergias, remédios ou cuidados de saúde (opcional)<small>Se tiver algum, conte aqui para a equipe poder cuidar.</small><textarea id="saude" maxlength="500"></textarea></label>
-</section></div><div data-etapa="2" hidden><section class="bloco loja" id="loja" aria-labelledby="loja-t"><h2 id="loja-t">Quer a camiseta do retiro?</h2>
-<p class="loja-p">Ela é <strong>opcional</strong>. Você participa do retiro do mesmo jeito sem ela.</p>
-<div class="vitrine"><img id="foto" src="camiseta.webp" width="1199" height="1312" alt="Camiseta bege do retiro Até Te Encontrar"><button type="button" id="lado" hidden>Ver costas</button></div>
-<div id="variantes" hidden><p class="preco-c" id="adicional"></p>
-<label class="op" for="sem"><input type="radio" name="quer" id="sem" value="nao" checked><span><strong>Não quero camiseta</strong><small>Só a inscrição no retiro.</small></span></label>
-<label class="op" for="com"><input type="radio" name="quer" id="com" value="sim"><span><strong>Quero camiseta</strong><small>Pode pedir mais de uma, em tamanhos diferentes.</small></span></label>
-<div id="escolhas" hidden><p class="rot">Quantas de cada tamanho?</p><div class="tams" id="tams"></div><p class="dica" id="dica" role="status"></p></div></div>
-<p class="dica" id="falhou" hidden>Não foi possível carregar a camiseta agora. Você pode tentar de novo ou continuar sem ela.</p>
-<button type="button" class="bt leve" id="recarregar" hidden>Tentar novamente</button></section></div>
-<div data-etapa="3" hidden><section class="bloco resumo" id="resumo" hidden><h2>Seu pedido</h2><p><span>Inscrição no retiro</span><b id="r-ins"></b></p><div id="r-cam"></div><p class="tot"><span>Total</span><b id="soma"></b></p><div class="mexe" id="mexe"><button type="button" class="tirar" id="mudar"></button><button type="button" class="tirar" id="tirar">Tirar camisetas</button></div></section>
+</section></div><div data-etapa="2" hidden><section class="bloco resumo" id="resumo" hidden><h2>Sua inscrição</h2><p class="tot"><span>Total</span><b id="soma"></b></p></section>
 <fieldset class="bloco"><legend>Forma de pagamento</legend>
 <label class="op" for="online"><input type="radio" name="pag" id="online" value="online"><span><strong>Pagar online</strong><small>Pix ou cartão direto no Mercado Pago, sem precisar criar conta. Confirmação automática.</small></span></label>
 <label class="op" for="dinheiro"><input type="radio" name="pag" id="dinheiro" value="dinheiro"><span><strong>Pagar em dinheiro</strong><small>Entregue à equipe antes ou no dia do retiro. A inscrição fica pendente até o pagamento.</small></span></label></fieldset>
@@ -46,7 +37,9 @@
 <p class="erro" id="erro" role="alert" hidden></p>
 <div class="navega"><button type="button" class="bt leve" id="voltar" hidden>Voltar</button><button class="bt zap" id="ir">Continuar</button></div>
 </form>
+<aside class="encomenda" aria-labelledby="enc-t"><img src="camiseta.webp" width="1199" height="1312" loading="lazy" alt="Camiseta bege do retiro, com uma cruz e o nome Até Te Encontrar">
+<div><h2 id="enc-t">Encomende a sua camiseta</h2><p>Fale direto com a Noemi pelo WhatsApp.</p><a class="bt leve" href="https://wa.me/5544984620209?text=Oi%2C%20Noemi!%20Quero%20encomendar%20a%20camiseta%20do%20retiro%20At%C3%A9%20Te%20Encontrar." target="_blank" rel="noopener">(44) 98462-0209</a></div></aside>
 <p class="equipe"><a href="/admin">Área da equipe</a></p>
 </section>
 </main></div>
-<script src="site.js?v=loja7"></script><script src="inscricao.js?v=loja7"></script></body></html>
+<script src="site.js?v=loja8"></script><script src="inscricao.js?v=loja8"></script></body></html>

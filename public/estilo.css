@@ -255,21 +255,10 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus{background:whi
  .retiro #capa .ceu::before,.retiro .arte::before{background:linear-gradient(#eee7e2 0%,#f4e9df 78%,#534a43 88%,#101114 98%);transform:none;filter:none}
 }
 
-.loja h2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
-.opc{font:600 13px/1 system-ui,sans-serif;letter-spacing:0;color:var(--soft);border:1px solid var(--line);border-radius:20px;padding:7px 11px}
-.loja-p{margin:8px 0 16px;color:var(--soft);font-size:15px}.loja-p strong{color:var(--ink)}
-.vitrine{position:relative}.vitrine img{display:block;width:100%;height:auto;aspect-ratio:1/1.05;object-fit:cover;border-radius:12px;background:#b9aea6}
-#lado{position:absolute;right:10px;bottom:10px;min-height:44px;padding:8px 16px;border:0;border-radius:22px;background:#101114d9;color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer}
-.rot{margin:18px 0 8px;font-weight:600}
-.tams{display:grid;gap:8px}
-.tams div{display:grid;grid-template-columns:1fr 48px 40px 48px;align-items:center;padding:5px 5px 5px 16px;border:1px solid var(--line);border-radius:12px;background:var(--field)}
-.tams .tem{border-color:var(--or)}
-.tams output{text-align:center;font-weight:700;font-size:18px}
-.tams button{width:48px;height:48px;padding:0;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:600 24px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-.tams button:disabled{opacity:.35;cursor:default}
-.preco-c{margin:14px 0 0;font-size:20px;font-weight:700}
-.mexe{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:10px}
-.dica{margin:14px 0 0;color:var(--soft);font-size:15px}.dica.sim{color:var(--ink);font-weight:600}
+.encomenda{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;align-items:center;margin-top:44px;padding-top:32px;border-top:1px solid var(--line)}
+.encomenda img{display:block;width:100%;height:auto;border-radius:12px}
+.encomenda h2{margin:0}.encomenda p{margin:8px 0 14px;color:var(--soft);font-size:15px}
+.encomenda .bt{display:flex;align-items:center;justify-content:center;width:100%;margin:0;padding:0 8px;text-decoration:none;white-space:nowrap}
 .tirar{min-height:44px;padding:8px 0;border:0;background:none;color:var(--ink);font:500 15px system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 .resumo p{display:flex;justify-content:space-between;gap:16px;margin:0;padding:10px 0;border-bottom:1px solid var(--line)}.resumo b{white-space:nowrap}
 .resumo .tot{border:0;padding-bottom:0;font-size:20px;font-weight:700}

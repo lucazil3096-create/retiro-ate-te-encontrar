@@ -13,9 +13,7 @@ const api = async (rota, method = 'GET', b) => {
 const esconde = () => { for (const b of document.querySelectorAll('.ver[aria-pressed=true]')) b.click(); };
 const fora = () => { esconde(); rows = []; $('lista').replaceChildren(); $('app').hidden = true; $('ed').hidden = true; $('login').hidden = false; };
 const carregaSite = async () => {
-  site = await api('ajustes'); for (const k of ['camiseta','preco', 'parcelas', 'quando', 'onde', 'musica', 'youtube']) $('s-' + k).value = site[k];
-  $('vender').value=site.vender?'sim':'nao';
-  fotosSite();
+  site = await api('ajustes'); for (const k of ['preco', 'parcelas', 'quando', 'onde', 'musica', 'youtube']) $('s-' + k).value = site[k];
   $('s-abertas').value = site.abertas ? 'sim' : 'nao'; mostraErro(); $('tquando').textContent = site.quando;
   $('mpconta').textContent = site.mp ? 'Conectado: ' + site.mp + '. ' + 'Para trocar, cole outro token.' : 'Não conectado. Conecte o Mercado Pago para receber Pix e cartão automaticamente.';
 };
@@ -24,7 +22,7 @@ const mostraErro = () => { $('mperro').hidden = !site.erro; if (site.erro) $('mp
 const aba = n => { for (const i of [1, 2]) { $('t' + i).hidden = i !== n; $('tab' + i).className = i === n ? 'f' : ''; $('tab' + i).setAttribute('aria-pressed', i === n); } av(''); };
 $('tab1').onclick = () => aba(1); $('tab2').onclick = () => aba(2);
 const envia = (id, f) => { $(id).onsubmit = async e => { e.preventDefault(); const b = $(id).querySelector('button.f'), m = $(id).querySelector('.msg'); b.disabled = true; m.className = 'msg'; m.textContent = 'Aguarde...'; try { m.textContent = await f(); } catch (x) { m.className = 'msg ruim'; m.textContent = x.message; } b.disabled = false; m.scrollIntoView({ block: 'nearest' }); }; };
-envia('fsite', async () => { const o = Object.fromEntries(['quando', 'onde', 'musica', 'youtube'].map(k => [k, $('s-' + k).value])); await api('ajustes', 'POST', { ...o, fotos:site.fotos, camiseta:+$('s-camiseta').value, vender:$('vender').value==='sim', preco: +$('s-preco').value, parcelas: +$('s-parcelas').value, abertas: $('s-abertas').value === 'sim' }); await carregaSite(); return 'Site atualizado.'; });
+envia('fsite', async () => { const o = Object.fromEntries(['quando', 'onde', 'musica', 'youtube'].map(k => [k, $('s-' + k).value])); await api('ajustes', 'POST', { ...o, vender: false, preco: +$('s-preco').value, parcelas: +$('s-parcelas').value, abertas: $('s-abertas').value === 'sim' }); await carregaSite(); return 'Site atualizado.'; });
 envia('fmp', async () => { const d = await api('mercadopago', 'POST', { token: $('token').value }); $('token').value = ''; await carregaSite(); await carregaPag(); return 'Mercado Pago conectado: ' + d.conta + '. Pix e cartão agora confirmam sozinhos.'; });
 envia('fsenha', async () => { await api('senha', 'POST', { atual: $('atual').value, nova: $('nova').value }); $('fsenha').reset(); return 'Senha trocada.'; });
 const carrega = async () => { const d = await api('inscritos'); preco = d.preco; rows = d.inscritos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); $('login').hidden = true; $('app').hidden = false; pinta(); };
@@ -122,68 +120,6 @@ $('pdf').onclick = async () => {
   doc.save('inscricoes-retiro.pdf'); av('PDF gerado.');
 };
 
-function fotosSite(){
-  $('fotos').replaceChildren();
-  for(const k of ['bege','begeVerso']){
-    const label=el('label','',k==='bege'?'Foto da camiseta, frente':'Foto da camiseta, costas');
-    const input=el('input'),img=el('img'),reset=el('button','','Restaurar');
-    input.type='file';input.accept='image/*';reset.type='button';img.width=96;
-    function mostra(){
-      const src=site.fotos[k]||(k==='bege'?'camiseta.webp':'');
-      img.hidden=!src;if(src)img.src=src;
-    }
-    mostra();
-    reset.onclick=()=>{delete site.fotos[k];input.value='';mostra()};
-    input.onchange=async()=>{
-      if(!input.files.length)return;
-      const save=$('fsite').querySelector('.f');
-      save.disabled=true;
-      try{
-        const bitmap=await createImageBitmap(input.files[0]),cv=el('canvas');
-        const escala=Math.min(1,900/Math.max(bitmap.width,bitmap.height));
-        cv.width=bitmap.width*escala;cv.height=bitmap.height*escala;
-        cv.getContext('2d').drawImage(bitmap,0,0,cv.width,cv.height);
-        bitmap.close();
-        const foto=cv.toDataURL('image/webp',.82);
-        if(!foto.startsWith('data:image/webp')||foto.length>200000)throw Error();
-        site.fotos[k]=foto;mostra();
-      }catch{av('Use uma foto menor em um navegador com suporte a WebP.')}
-      finally{save.disabled=false}
-    };
-    label.append(input);$('fotos').append(label,img,reset);
-  }
-}
-
 // O pedido é guardado como '2 M, 1 G'. Os primeiros foram guardados como 'Bege M'.
 const pecas=r=>String(r.camisa||'').split(', ').filter(Boolean).map(x=>{const a=x.split(' ');return [a.pop(),+a[0]||1]});
 const pedidoDe=r=>pecas(r).map(([t,n])=>n+' '+t).join(', ');
-function pdfCamisetas(lista){
-  const doc=new window.jspdf.jsPDF({format:'a4'});
-  const pedidos=lista.filter(r=>r.camisa&&['Pago','Pendente'].includes(r.status));
-  if(!pedidos.length)return null;
-  const soma=(l,t)=>l.reduce((s,r)=>s+pecas(r).reduce((a,[x,n])=>a+(!t||x===t?n:0),0),0);
-  const total=soma(pedidos),pagos=soma(pedidos.filter(r=>r.status==='Pago'));
-  const estilo={margin:{left:12,right:12,top:23,bottom:16},styles:{fontSize:10,cellPadding:2.4,valign:'middle'},bodyStyles:{textColor:[24,20,18]},headStyles:{fillColor:[64,42,32]},alternateRowStyles:{fillColor:[249,245,238]},rowPageBreak:'avoid'};
-  doc.setFont('helvetica','bold').setFontSize(20).text('Pedidos de camisetas',12,30);
-  doc.setFontSize(11).text('Camisetas: '+total+'     Pagas: '+pagos+'     Pendentes: '+(total-pagos),12,40);
-  const grade=['PP','P','M','G','GG','XG','XGG'].map(t=>{
-    const conta=status=>soma(pedidos.filter(r=>r.status===status),t);
-    const pg=conta('Pago'),pe=conta('Pendente');
-    return [t,pg,pe,pg+pe];
-  }).filter(l=>l[3]);
-  doc.autoTable({...estilo,startY:47,head:[['Tamanho','Pagas','Pendentes','Total']],body:grade,foot:[['Total',...[1,2,3].map(i=>grade.reduce((s,l)=>s+l[i],0))]],footStyles:{fillColor:[129,68,36]}});
-  doc.autoTable({...estilo,startY:doc.lastAutoTable.finalY+10,head:[['Nome','Telefone / WhatsApp','Pedido','Pagamento','Entregue']],body:pedidos.map(r=>[r.nome,r.fone||'Sem telefone',pedidoDe(r),r.status,'']),columnStyles:{0:{cellWidth:58},1:{cellWidth:41}},didDrawCell:d=>{if(d.section==='body'&&d.column.index===4)doc.setDrawColor(75).rect(d.cell.x+d.cell.width/2-2.5,d.cell.y+d.cell.height/2-2.5,5,5)}});
-  const n=doc.getNumberOfPages();
-  for(let i=1;i<=n;i++){
-    doc.setPage(i);doc.setTextColor(96,58,34).setFontSize(10).text('ATÉ TE ENCONTRAR   /   CAMISETAS',12,14).text(new Date().toLocaleDateString('pt-BR'),198,14,{align:'right'}).text('Uso da equipe',12,288).text(i+' / '+n,198,288,{align:'right'});
-  }
-  return doc;
-}
-$('pedidos').onclick=async()=>{
-  try{
-    await carrega();
-    const doc=pdfCamisetas(rows);
-    if(!doc)return av('Ainda não há pedidos de camiseta.');
-    doc.save('pedidos-camisetas.pdf');
-  }catch(e){av(e.message)}
-};

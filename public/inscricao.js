@@ -16,19 +16,13 @@ $('idade').addEventListener('input', () => { $('idade').value = $('idade').value
 $('f').addEventListener('input', e => e.target.classList.remove('ruim'));
 const mostra = t => { $('erro').textContent = t; $('erro').hidden = false; };
 const falha = (id, t) => { const bloco=$(id).closest('[data-etapa]'); if(bloco && Number(bloco.dataset.etapa)!==etapa) mostraEtapa(Number(bloco.dataset.etapa),false); mostra(t); const e = $(id); if (e.type !== 'checkbox' && e.type !== 'radio') e.classList.add('ruim'); e.focus(); e.scrollIntoView({ block: 'center' }); };
-let etapa = 0, oferta = null, costas = false;
-// Quantidade de camisetas por tamanho. Vazio quer dizer que a pessoa não quer camiseta.
-const pedido = {};
-const qtd = () => Object.values(pedido).reduce((a, b) => a + b, 0);
+let etapa = 0;
 const telas = [...document.querySelectorAll('[data-etapa]')];
-const semLoja = () => oferta?.vender === false;
-const rotulo = () => etapa===3?'Confirmar inscrição':etapa===2&&$('sem').checked?'Continuar sem camiseta':'Continuar';
+const rotulo = () => etapa===2?'Confirmar inscrição':'Continuar';
 const mostraEtapa = (n, rolar = true) => {
-  if(n===2 && semLoja()) n = etapa>2?1:3;
   etapa = n; telas.forEach((t,i)=> t.hidden = i !== n);
-  const pos = semLoja()&&n>2?n-1:n;
-  $('etapa-atual').textContent = 'Etapa ' + (pos+1) + ' de ' + (semLoja()?3:4) + (n===2?', opcional':'');
-  document.querySelectorAll('.trilho i').forEach((el,i)=>{el.classList.toggle('ativo',i<=pos);el.hidden=semLoja()&&i===3});
+  $('etapa-atual').textContent = 'Etapa ' + (n+1) + ' de 3';
+  document.querySelectorAll('.trilho i').forEach((el,i)=>el.classList.toggle('ativo',i<=n));
   $('voltar').hidden = n===0; $('erro').hidden=true;
   $('ir').textContent = rotulo();
   if(rolar) $('f').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
@@ -52,17 +46,11 @@ $('f').addEventListener('submit', async e => {
   if (!v('enome')) return falha('enome', 'Escreva o nome do contato de emergência.');
   if (!fone('efone')) return falha('efone', 'Escreva o telefone do contato com DDD.');
   if (etapa===1) return mostraEtapa(2);
-  const cfg=oferta || await SITE;
-  if (etapa===2) {
-    if($('com').checked && !qtd()) return falha('com','Escolha a quantidade de pelo menos um tamanho, ou marque "Não quero camiseta".');
-    return mostraEtapa(3);
-  }
-  const camisas=cfg?.vender ? pedido : {};
-  const total=cfg?valorPedido(cfg):undefined;
+  const total = (await SITE)?.preco;
   const pag = document.querySelector('[name=pag]:checked'); if (!pag) return falha('online', 'Escolha como você vai pagar.');
   livre(false);
   try {
-    const r = await fetch('/api/inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: v('nome'), idade: $('idade').value, fone: v('fone'), resp: v('rnome'), resp_fone: v('rfone'), aut: menor && $('raut').checked, emerg: v('enome'), emerg_fone: v('efone'), saude: v('saude'), camisas,total,escolha: pag.value }) });
+    const r = await fetch('/api/inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: v('nome'), idade: $('idade').value, fone: v('fone'), resp: v('rnome'), resp_fone: v('rfone'), aut: menor && $('raut').checked, emerg: v('enome'), emerg_fone: v('efone'), saude: v('saude'), total,escolha: pag.value }) });
     const d = await r.json(); if (!r.ok) { livre(true); return mostra(d.erro); }
     location.href = d.link || '/obrigado?id=' + d.id;
   } catch { livre(true); mostra('Não foi possível enviar. Confira a internet e tente de novo.'); }
@@ -138,57 +126,8 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
   document.querySelectorAll('.chamada, .toca, dl, .etapas').forEach(el=>{ el.classList.add('animar'); io.observe(el); });
 }
 
-// ---------- Camiseta (opcional) ----------
-const TAMS=['PP','P','M','G','GG','XG','XGG'];
-// Começa em "Não quero camiseta". A pessoa pode mudar ou tirar até confirmar.
-function valorPedido(c){return Math.round((c.preco+(c.vender?qtd()*c.camiseta:0))*100)/100}
-async function mostrarCamiseta(c){
-  const retry=$('recarregar'), reais=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-  retry.hidden=true;
-  const linha=(t,x)=>{const p=document.createElement('p'),a=document.createElement('span'),b=document.createElement('b');a.textContent=t;b.textContent=x;p.append(a,b);return p};
-  const resumo=()=>{
-    $('resumo').hidden=false;$('r-ins').textContent=reais(c.preco);
-    $('r-cam').replaceChildren(...TAMS.filter(t=>pedido[t]).map(t=>linha(pedido[t]+(pedido[t]>1?' camisetas ':' camiseta ')+t,reais(pedido[t]*c.camiseta))));
-    $('soma').textContent=reais(valorPedido(c));
-    $('mexe').hidden=c.vender===false;$('mudar').textContent=qtd()?'Mudar camisetas':'Adicionar camiseta';$('tirar').hidden=!qtd();
-    $('ir').textContent=rotulo();
-  };
-  $('falhou').hidden=true;
-  if(c?.vender===false){$('loja').hidden=true;oferta=c;for(const t in pedido)delete pedido[t];if(c.preco>0)resumo();mostraEtapa(etapa,false);return}
-  if(!c?.vender || !(c.camiseta>0) || !(c.preco>0)){
-    $('falhou').hidden=false;
-    retry.hidden=false;
-    retry.onclick=async()=>{
-      retry.disabled=true;
-      try{
-        const res=await fetch('/api/site?atual='+Date.now(),{cache:'no-store'});
-        await mostrarCamiseta(res.ok?await res.json():null);
-      }catch{await mostrarCamiseta(null)}
-      finally{retry.disabled=false}
-    };
-    return;
-  }
-  oferta=c;$('loja').hidden=false;$('variantes').hidden=false;
-  $('adicional').textContent=reais(c.camiseta)+' cada camiseta';
-  const frente=c.fotos?.bege||'camiseta.webp', verso=c.fotos?.begeVerso;
-  const pinta=()=>{
-    if(!verso)costas=false;
-    $('foto').src=costas?verso:frente;$('foto').alt='Camiseta bege do retiro Até Te Encontrar, '+(costas?'costas':'frente');
-    $('lado').hidden=!verso;$('lado').textContent=costas?'Ver frente':'Ver costas';
-    $('escolhas').hidden=!$('com').checked;
-    for(const l of $('tams').children){const n=pedido[l.dataset.t]||0,[menos,mais]=l.querySelectorAll('button');l.querySelector('output').textContent=n;l.classList.toggle('tem',n>0);menos.disabled=!n;mais.disabled=n>=10}
-    const n=qtd();$('dica').textContent=n?n+(n>1?' camisetas: ':' camiseta: ')+reais(n*c.camiseta):'Toque no + do seu tamanho.';$('dica').classList.toggle('sim',n>0);
-    resumo();
-  };
-  const tira=()=>{for(const t in pedido)delete pedido[t];$('sem').checked=true;pinta()};
-  $('tams').replaceChildren(...TAMS.map(t=>{
-    const l=document.createElement('div'),nome=document.createElement('strong'),o=document.createElement('output');l.dataset.t=t;nome.textContent=t;
-    const botao=(x,d,rot)=>{const b=document.createElement('button');b.type='button';b.textContent=x;b.setAttribute('aria-label',rot+' tamanho '+t);b.onclick=()=>{const n=Math.min(10,Math.max(0,(pedido[t]||0)+d));if(n)pedido[t]=n;else delete pedido[t];$('erro').hidden=true;pinta()};return b};
-    l.append(nome,botao('−',-1,'Tirar uma camiseta'),o,botao('+',1,'Adicionar uma camiseta'));return l}));
-  $('sem').onchange=tira;$('com').onchange=()=>{$('erro').hidden=true;pinta()};
-  $('lado').onclick=()=>{costas=!costas;pinta()};
-  $('tirar').onclick=()=>{tira();$('mudar').focus({preventScroll:true})};
-  $('mudar').onclick=()=>{$('com').checked=true;pinta();mostraEtapa(2)};
-  pinta();
-}
-SITE.then(mostrarCamiseta);
+// ---------- Valor ----------
+SITE.then(c => {
+  if (!(c?.preco > 0)) return;
+  $('soma').textContent = c.preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); $('resumo').hidden = false;
+});

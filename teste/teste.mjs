@@ -64,18 +64,15 @@ try {
   assert.equal((await c('inscricao', 'POST', F)).s, 409); assert.equal((await c(`inscricao/${id}/escolher`, 'POST', { escolha: 'online' })).s, 409);
   const ss = await c('inscricao', 'POST', { ...F, nome: 'Sem Saude', saude: '', escolha: 'dinheiro' }); assert.equal(ss.s, 201, 'saúde é opcional'); await (await import('../src/banco.js')).DB.prepare('DELETE FROM inscritos WHERE id=?').bind(ss.d.id).run();
   { const v = { ...F, nome: 'Ficha Antiga', nasc: '1999-03-22' }; delete v.idade; const a1 = await c('inscricao', 'POST', v); assert.equal(a1.s, 201, 'página antiga aberta ainda funciona'); assert.equal((await c('inscricao', 'POST', { ...F, nome: 'Ficha Antiga', idade: '27' })).d.id, a1.d.id, 'trocar data por idade não duplica'); await (await import('../src/banco.js')).DB.prepare('DELETE FROM inscritos WHERE id=?').bind(a1.d.id).run(); }
-  // ---- camisetas: opcionais, várias, mudar e cancelar ----
-  { const X = { ...F, nome: 'Com Camiseta' }, q = (camisas, total, o = {}) => c('inscricao', 'POST', { ...X, camisas, total, ...o }), linha = async i => (await (await import('../src/banco.js')).DB.prepare('SELECT * FROM inscritos WHERE id=?').bind(i).first());
-    for (const ruim of [{ Z: 1 }, { M: -1 }, { M: 1.5 }, { M: 11 }, { M: '2' }, [1]]) assert.equal((await q(ruim, 199)).s, 400);
-    assert.equal((await q({ M: 2 }, 199)).s, 409, 'total errado');
-    const k = await q({ M: 2, G: 1 }, 297); assert.equal(k.s, 201); let z = await linha(k.d.id); assert.equal(z.camisa, '2 M, 1 G'); assert.equal(z.valor, 297); assert.equal(prefs.at(-1).items[0].unit_price, 297);
-    const g = (await c('inscricao/' + k.d.id)).d; assert.equal(g.camisa, '2 M, 1 G'); assert.equal(g.camisa_total, 147);
-    const k2 = await q({ P: 1 }, 199); assert.equal(k2.d.id, k.d.id, 'mudar não duplica'); assert.equal(prefs.at(-1).items[0].unit_price, 199); z = await linha(k.d.id); assert.equal(z.camisa, '1 P');
-    const v = await c(`inscricao/${k.d.id}/sem-camiseta`, 'POST'); assert.equal(v.d.valor, 150); z = await linha(k.d.id); assert.equal(z.camisa, null); assert.equal(z.link, null); assert.equal(z.status, 'Pendente');
-    assert.equal((await q({ M: 1 }, 199)).s, 201); assert.equal((await q({}, 150)).s, 201, 'refazer sem camiseta'); z = await linha(k.d.id); assert.equal(z.valor, 150); assert.equal(z.camisa, null);
-    await q({ M: 1 }, 199); paga(50, k.d.id, { transaction_amount: 150 }); await aviso(50); z = await linha(k.d.id); assert.equal(z.status, 'Pendente'); assert.ok(z.avisou, 'link antigo pago vai para conferir');
-    paga(51, k.d.id, { transaction_amount: 199 }); await aviso(51); assert.equal((await linha(k.d.id)).status, 'Pago'); assert.equal((await c(`inscricao/${k.d.id}/sem-camiseta`, 'POST')).s, 409, 'pago não muda'); assert.equal((await q({}, 150)).s, 409);
-    delete pags[50]; delete pags[51]; await (await import('../src/banco.js')).DB.prepare('DELETE FROM inscritos WHERE id=?').bind(k.d.id).run(); await zera(); }
+  // ---- camisetas: agora são com a Noemi; pedidos antigos ainda podem ser cancelados ----
+  { const X = { ...F, nome: 'Com Camiseta' }, { DB } = await import('../src/banco.js'), linha = i => DB.prepare('SELECT * FROM inscritos WHERE id=?').bind(i).first(), antigo = i => DB.prepare("UPDATE inscritos SET camisa='2 M, 1 G',camisa_total=147,valor=297 WHERE id=?").bind(i).run();
+    assert.match((await c('inscricao', 'POST', { ...X, camisas: { M: 1 }, total: 199 })).d.erro, /Noemi/); assert.equal((await c('inscricao', 'POST', { ...X, total: 149 })).s, 409, 'total errado');
+    const k = await c('inscricao', 'POST', { ...X, total: 150 }); assert.equal(k.s, 201);
+    await antigo(k.d.id); assert.equal((await c('inscricao/' + k.d.id)).d.camisa, '2 M, 1 G'); assert.equal((await c(`inscricao/${k.d.id}/sem-camiseta`, 'POST')).d.valor, 150);
+    await antigo(k.d.id); assert.equal((await c('inscricao', 'POST', { ...X, total: 150 })).d.id, k.d.id); let z = await linha(k.d.id); assert.equal(z.valor, 150); assert.equal(z.camisa, null); assert.equal(z.status, 'Pendente');
+    paga(50, k.d.id, { transaction_amount: 297 }); await aviso(50); assert.ok((await linha(k.d.id)).avisou, 'link antigo pago vai para conferir');
+    paga(51, k.d.id); await aviso(51); assert.equal((await linha(k.d.id)).status, 'Pago'); assert.equal((await c(`inscricao/${k.d.id}/sem-camiseta`, 'POST')).s, 409, 'pago não muda');
+    delete pags[50]; delete pags[51]; await DB.prepare('DELETE FROM inscritos WHERE id=?').bind(k.d.id).run(); await zera(); }
   // ---- dinheiro e troca de forma ----
   assert.equal((await c('inscricao', 'POST', { ...F, nome: 'Sem Forma', escolha: '' })).s, 400);
   const np = prefs.length, dn = await c('inscricao', 'POST', { ...F, nome: 'Paga Dinheiro', escolha: 'dinheiro' }); assert.equal(dn.d.link, null); assert.equal(prefs.length, np); assert.equal((await c('inscricao/' + dn.d.id)).d.escolha, 'dinheiro');
