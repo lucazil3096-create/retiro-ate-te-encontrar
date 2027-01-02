@@ -1,1 +1,72 @@
-[]
+[
+  [
+    8,
+    "const PADRAO = { preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth', musica: 'Nosso Coração Queima', youtube: 'https://www.youtube.com/watch?v=px3ogMWZPZE', abertas: true };\n",
+    "const PADRAO = { camiseta:49, vender:false, fotos:{}, preco: 150, parcelas: 12, quando: '6 a 9 de fevereiro de 2027', onde: 'Escola Municipal Professora Elizabeth', musica: 'Nosso Coração Queima', youtube: 'https://www.youtube.com/watch?v=px3ogMWZPZE', abertas: true };\n"
+  ],
+  [
+    30,
+    "  for (const [c, t] of [['avisou', 'INTEGER'], ['pix', 'TEXT'], ['pix_expira', 'INTEGER'], ['escolha', \"TEXT NOT NULL DEFAULT ''\"]])\n",
+    "  for (const [c, t] of [['camisa','TEXT'],['camisa_total','REAL'],['avisou', 'INTEGER'], ['pix', 'TEXT'], ['pix_expira', 'INTEGER'], ['escolha', \"TEXT NOT NULL DEFAULT ''\"]])\n"
+  ],
+  [
+    45,
+    "",
+    "  c.camiseta=Math.round(Number(b.camiseta??49)*100)/100;\n  c.vender=false;\n  if (!(c.camiseta>=1 && c.camiseta<=10000)) throw new Erro('Confira o preço da camiseta.');\n  c.fotos={};\n  for(const k of ['preta','bege','pretaVerso','begeVerso']){\n    const foto=b.fotos?.[k];\n    if(!foto) continue;\n    if(typeof foto!=='string'||foto.length>200000||!/^data:image\\/webp;base64,[a-zA-Z0-9+/]+=*$/.test(foto)) throw new Erro('Confira a foto da camiseta.');\n    c.fotos[k]=foto;\n  }\n"
+  ],
+  [
+    66,
+    "  if (t.length > 10000) throw new Erro('Dados grandes demais.', 413);\n",
+    "  if (t.length > (new URL(req.url).pathname.endsWith(\"/admin/ajustes\") || new URL(req.url).searchParams.get(\"rota\")===\"admin/ajustes\" ? 820000 : 10000)) throw new Erro('Dados grandes demais.', 413);\n"
+  ],
+  [
+    114,
+    "    items: [{ id: 'retiro-2027', title: 'Inscrição no retiro Até Te Encontrar', quantity: 1, currency_id: 'BRL', unit_price: r.valor }],\n",
+    "    items: [{ id: 'retiro-2027', title: 'Inscrição no retiro Até Te Encontrar'+(r.camisa?' + camiseta '+r.camisa.replace(/^Bege /,''):''), quantity: 1, currency_id: 'BRL', unit_price: r.valor }],\n"
+  ],
+  [
+    132,
+    "    if (p.currency_id !== 'BRL' || Math.round(+p.transaction_amount * 100) !== Math.round(r.valor * 100)) return console.error('Pagamento com valor diferente', pid);\n",
+    "    if (p.currency_id !== 'BRL' || Math.round(+p.transaction_amount * 100) !== Math.round(r.valor * 100)) {\n      // Pagou um link antigo, de antes de mudar o pedido: aparece no painel para a equipe conferir.\n      console.error('Pagamento com valor diferente', pid);\n      await env.DB.prepare(\"UPDATE inscritos SET avisou=? WHERE id=? AND status='Pendente' AND avisou IS NULL\").bind(Date.now(), id).run(); return;\n    }\n"
+  ],
+  [
+    207,
+    "    return json({ preco: preco(env), inscritos: (await env.DB.prepare('SELECT id,criado,nome,nasc,fone,resp,resp_fone,aut,emerg,emerg_fone,saude,valor,status,forma,pagamento_id,pago_em,avisou,escolha FROM inscritos').all()).results });\n",
+    "    return json({ preco: preco(env), inscritos: (await env.DB.prepare('SELECT id,criado,nome,nasc,fone,resp,resp_fone,aut,emerg,emerg_fone,saude,valor,status,forma,pagamento_id,pago_em,avisou,escolha,camisa FROM inscritos').all()).results });\n"
+  ],
+  [
+    234,
+    "",
+    "// ---------- camisetas ----------\n// O pedido fica guardado como '2 M, 1 G'. Os primeiros foram guardados como 'Bege M'.\nconst TAMANHOS=['PP','P','M','G','GG','XG','XGG'];\nfunction leCamisas(b,env){\n  const q=b.camisas??(b.camisa?{[b.camisa.tamanho]:1}:{});\n  if(!q||typeof q!=='object'||Array.isArray(q)) throw new Erro('Confira as camisetas.');\n  for(const [t,n] of Object.entries(q)) if(!TAMANHOS.includes(t)||!Number.isInteger(n)||n<0||n>10) throw new Erro('Confira os tamanhos e as quantidades das camisetas.');\n  const l=TAMANHOS.filter(t=>q[t]);\n  if(l.length) throw new Erro('As camisetas agora são encomendadas direto com a Noemi. Recarregue a página para continuar.',409);\n  return {camisa:l.map(t=>q[t]+' '+t).join(', ')||null,qtd:l.reduce((s,t)=>s+q[t],0)};\n}\nasync function mudaPedido(env,r,camisa,camisaTotal,valor){\n  if(r.link&&env.MP_ACCESS_TOKEN){\n    // Pode ter acabado de pagar pelo link antigo.\n    await confere(env,r.id);\n    if((await pega(env,r.id))?.status==='Pago') throw new Erro('Esta inscrição já está paga. Para mudar a camiseta, fale com a equipe.',409);\n    const pref=new URL(r.link).searchParams.get('pref_id');\n    if(pref) await mp(env,'/checkout/preferences/'+encodeURIComponent(pref),{method:'PUT',body:JSON.stringify({expires:true,expiration_date_to:new Date().toISOString()})}).catch(e=>console.error('Link antigo continua aberto',e.message));\n  }\n  const s=await env.DB.prepare(\"UPDATE inscritos SET camisa=?,camisa_total=?,valor=?,link=NULL,pix=NULL WHERE id=? AND status='Pendente' RETURNING id\").bind(camisa,camisaTotal,valor,r.id).first();\n  if(!s) throw new Erro('Esta inscrição não pode mais ser mudada por aqui. Fale com a equipe.',409);\n  Object.assign(r,{camisa,camisa_total:camisaTotal,valor,link:null,pix:null});\n}\n\n"
+  ],
+  [
+    243,
+    "",
+    "    const {camisa,qtd}=leCamisas(b,env), camisaTotal=qtd*env.cfg.camiseta;\n    const total=Math.round((preco(env)+camisaTotal)*100)/100;\n    if((camisa||b.total!=null)&&b.total!==total) throw new Erro('Valor atualizado. Recarregue a página antes de continuar.',409);\n"
+  ],
+  [
+    245,
+    "",
+    "    // Quem ainda não pagou pode refazer a ficha com outro pedido, ou sem camiseta.\n    if(r && (r.camisa!==camisa || r.valor!==total)) await mudaPedido(env,r,camisa,camisaTotal,total);\n"
+  ],
+  [
+    247,
+    "      r = { id: crypto.randomUUID(), valor: preco(env), escolha: f.escolha };\n      await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,${COLS}) VALUES (?,?,?,${COLS.map(() => '?')})`).bind(r.id, Date.now(), r.valor, ...COLS.map(c => f[c])).run();\n",
+    "      r = { id: crypto.randomUUID(), valor: total, camisa, escolha: f.escolha };\n      await env.DB.prepare(`INSERT INTO inscritos (id,criado,valor,camisa,camisa_total,${COLS}) VALUES (?,?,?,?,?,${COLS.map(() => '?')})`).bind(r.id, Date.now(), r.valor, camisa, camisaTotal, ...COLS.map(c => f[c])).run();\n"
+  ],
+  [
+    253,
+    "  const m = /^inscricao\\/([0-9a-f-]{36})(\\/escolher|\\/avisar)?$/.exec(rota);\n",
+    "  const m = /^inscricao\\/([0-9a-f-]{36})(\\/escolher|\\/avisar|\\/sem-camiseta)?$/.exec(rota);\n"
+  ],
+  [
+    257,
+    "",
+    "    if (m[2] === '/sem-camiseta' && met === 'POST') {\n      if (r.status !== 'Pendente') throw new Erro('Esta inscrição já está paga. Para mudar a camiseta, fale com a equipe.', 409);\n      if (r.camisa) await mudaPedido(env, r, null, 0, Math.max(1, Math.round((r.valor - (r.camisa_total ?? env.cfg.camiseta)) * 100) / 100));\n      return json({ valor: r.valor });\n    }\n"
+  ],
+  [
+    271,
+    "      if (r.status === 'Pendente') { d.modo = 'auto'; d.escolha = r.escolha === 'dinheiro' ? 'dinheiro' : 'online'; }\n",
+    "      if (r.status === 'Pendente') { d.modo = 'auto'; if (r.camisa) { d.camisa = r.camisa.replace(/^Bege /, '1 '); d.camisa_total = r.camisa_total ?? env.cfg.camiseta; } d.escolha = r.escolha === 'dinheiro' ? 'dinheiro' : 'online'; }\n"
+  ]
+]

@@ -12,19 +12,18 @@ const pinta = () => {
   const din = escolha === 'dinheiro';
   $('manual').hidden = false;
   $('t').textContent = din ? 'Inscrição registrada!' : 'Aguardando pagamento';
-  $('x').textContent = din ? atual.nome + ', seus dados estão salvos.' : atual.nome + (escolha ? ', conclua' : ', escolha Pix, cartão ou dinheiro e conclua') + ' o pagamento para confirmar sua inscrição.';
-  const valor = atual.valores?.[escolha] ?? atual.valor;
-  $('vdin').textContent = reais(valor); $('vauto').textContent = reais(valor); $('qual').textContent = escolha === 'pix' ? 'Pix' : 'Cartão'; $('jur').hidden = escolha !== 'cartao';
+  $('x').textContent = din ? atual.nome + ', seus dados estão salvos.' : atual.nome + ', conclua o pagamento para confirmar sua inscrição.';
+  $('vdin').textContent = reais(atual.valor);
   $('pedido').hidden = !atual.camisa;
-  if (atual.camisa) { $('p-ins').textContent = reais(valor - atual.camisa_total); $('p-cam').textContent = 'Camisetas: ' + atual.camisa; $('p-cv').textContent = reais(atual.camisa_total); $('p-tot').textContent = reais(valor); }
+  if (atual.camisa) { $('p-ins').textContent = reais(atual.valor - atual.camisa_total); $('p-cam').textContent = 'Camisetas: ' + atual.camisa; $('p-cv').textContent = reais(atual.camisa_total); $('p-tot').textContent = reais(atual.valor); }
   $('bdin').hidden = !din;
-  $('bauto').hidden = din || !escolha;
+  $('bauto').hidden = din;
   for (const b of $('esc').children) b.setAttribute('aria-pressed', b.dataset.e === escolha);
 };
 const gera = async () => {
   $('pagar').disabled = true; $('eauto').textContent = '';
   try {
-    const r = await manda(escolha);
+    const r = await manda('online');
     if (!r.link) throw Error('O pagamento online está indisponível neste momento. Tente novamente mais tarde.');
     location.href = r.link;
   } catch (e) { $('eauto').textContent = e.message; $('pagar').disabled = false; }
@@ -35,7 +34,7 @@ const ve = async () => {
     if (!r.ok) return diz('Inscrição não encontrada', 'Abra o link da sua inscrição ou fale com a equipe.');
     if (d.status === 'Pago') return diz('Inscrição confirmada!', d.nome + ', recebemos seu pagamento. Nos vemos no retiro!');
     if (d.status === 'Devolvido') return diz('Pagamento devolvido', 'Fale com a equipe do retiro.');
-    if (!atual) escolha = ['pix', 'cartao', 'dinheiro'].includes(d.escolha) ? d.escolha : '';
+    if (!atual) escolha = d.escolha === 'dinheiro' ? 'dinheiro' : 'online';
     atual = d; pinta();
   } catch { if (!atual) diz('Sem conexão', 'Confira a internet. Vamos tentar de novo.'); }
   if (++n < 300) setTimeout(ve, n < 100 ? 6000 : 20000);
@@ -57,7 +56,7 @@ $('semcam').onclick = async () => {
   try {
     const r = await fetch(base + '/sem-camiseta', { method: 'POST' }), d = await r.json();
     if (!r.ok) throw Error(d.erro);
-    atual = { ...atual, valor: d.valor, valores: null, camisa: null }; pinta(); $('x').textContent = 'Camiseta cancelada. Sua inscrição no retiro continua, por ' + reais(d.valor) + '.';
+    atual = { ...atual, valor: d.valor, camisa: null }; pinta(); $('x').textContent = 'Camiseta cancelada. Sua inscrição no retiro continua, por ' + reais(d.valor) + '.';
   } catch (e) { $('ecam').textContent = e.message || 'Não foi possível tirar agora. Tente de novo.'; $('ecam').hidden = false; }
   certeza = false; $('semcam').textContent = 'Não quero mais a camiseta'; $('semcam').disabled = false;
 };

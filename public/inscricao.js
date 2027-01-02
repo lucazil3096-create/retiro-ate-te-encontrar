@@ -46,8 +46,8 @@ $('f').addEventListener('submit', async e => {
   if (!v('enome')) return falha('enome', 'Escreva o nome do contato de emergência.');
   if (!fone('efone')) return falha('efone', 'Escreva o telefone do contato com DDD.');
   if (etapa===1) return mostraEtapa(2);
-  const pag = document.querySelector('[name=pag]:checked'); if (!pag) return falha('pix', 'Escolha como você vai pagar.');
-  const total = (await SITE)?.valores?.[pag.value];
+  const total = (await SITE)?.preco;
+  const pag = document.querySelector('[name=pag]:checked'); if (!pag) return falha('online', 'Escolha como você vai pagar.');
   livre(false);
   try {
     const r = await fetch('/api/inscricao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: v('nome'), idade: $('idade').value, fone: v('fone'), resp: v('rnome'), resp_fone: v('rfone'), aut: menor && $('raut').checked, emerg: v('enome'), emerg_fone: v('efone'), saude: v('saude'), total,escolha: pag.value }) });
@@ -128,18 +128,10 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
 
 // ---------- Valor ----------
 SITE.then(c => {
-  if (!c?.valores) return;
-  const reais = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  for (const e of document.querySelectorAll('[data-v]')) e.textContent = reais(c.valores[e.dataset.v]);
-  $('parc').textContent = c.parcelas > 1 ? 'Em até ' + c.parcelas + 'x, os juros das parcelas aparecem no Mercado Pago. ' : '';
-  const soma = () => {
-    const pag = document.querySelector('[name=pag]:checked')?.value, total = c.valores[pag] ?? c.preco, taxa = Math.round((total - c.preco) * 100) / 100;
-    $('r-ins').textContent = reais(c.preco); $('soma').textContent = reais(total);
-    $('r-linha').hidden = !(taxa > 0); $('r-nome').textContent = pag === 'pix' ? 'Taxa do Pix' : 'Taxa do cartão'; $('r-taxa').textContent = reais(taxa);
-  };
-  for (const r of document.querySelectorAll('[name=pag]')) r.addEventListener('change', soma);
-  soma(); addEventListener('pageshow', soma); $('resumo').hidden = false;
+  if (!(c?.preco > 0)) return;
+  $('soma').textContent = c.preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); $('resumo').hidden = false;
 });
+
 // ---------- Camiseta: primeiro as fotos, depois o 3D ----------
 {
   const caixa = $('giro'), quadro = caixa.querySelector('.quadro'), fotos = [...quadro.querySelectorAll('.vista')], calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;

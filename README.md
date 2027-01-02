@@ -21,7 +21,7 @@ Esqueceu a senha? Crie na Vercel a variável `ADMIN_SENHA` (10 caracteres ou mai
 
 ## Pagamentos automáticos e dinheiro
 
-O inscrito escolhe Pix ou cartão, com a taxa do Mercado Pago somada ao valor (as taxas ficam no painel), e é enviado ao Checkout Pro do Mercado Pago, onde pode pagar como convidado por Pix ou cartão. O site confirma a inscrição após consultar o pagamento aprovado direto na API. Não é necessário enviar comprovante. Quem escolhe dinheiro permanece em Pendentes até a equipe receber e marcar como pago.
+O inscrito escolhe pagar online e é enviado ao Checkout Pro do Mercado Pago, onde pode pagar como convidado por Pix ou cartão. O site confirma a inscrição após consultar o pagamento aprovado direto na API. Não é necessário enviar comprovante. Quem escolhe dinheiro permanece em Pendentes até a equipe receber e marcar como pago.
 
 Quem administra a conta da igreja entra em mercadopago.com.br/developers, abre **Suas integrações**, cria uma aplicação para pagamentos online com **Checkout Pro** e copia o **Access Token** de produção. O endereço de aviso já vai junto em cada cobrança, então não precisa configurar.
 

@@ -13,9 +13,7 @@ const api = async (rota, method = 'GET', b) => {
 const esconde = () => { for (const b of document.querySelectorAll('.ver[aria-pressed=true]')) b.click(); };
 const fora = () => { esconde(); rows = []; $('lista').replaceChildren(); $('app').hidden = true; $('ed').hidden = true; $('login').hidden = false; };
 const carregaSite = async () => {
-  site = await api('ajustes'); for (const k of ['preco', 'taxa_pix', 'taxa_cartao', 'parcelas', 'quando', 'onde', 'musica', 'youtube']) $('s-' + k).value = site[k];
-  const val = (await (await fetch('/api/site?painel=' + Date.now(), { cache: 'no-store' })).json()).valores, R = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  $('cobrado').textContent = 'No site agora: Pix ' + R(val.pix) + ', cartão ' + R(val.cartao) + ', dinheiro ' + R(val.dinheiro) + '.';
+  site = await api('ajustes'); for (const k of ['preco', 'parcelas', 'quando', 'onde', 'musica', 'youtube']) $('s-' + k).value = site[k];
   $('s-abertas').value = site.abertas ? 'sim' : 'nao'; mostraErro(); $('tquando').textContent = site.quando;
   $('mpconta').textContent = site.mp ? 'Conectado: ' + site.mp + '. ' + 'Para trocar, cole outro token.' : 'Não conectado. Conecte o Mercado Pago para receber Pix e cartão automaticamente.';
 };
@@ -24,7 +22,7 @@ const mostraErro = () => { $('mperro').hidden = !site.erro; if (site.erro) $('mp
 const aba = n => { for (const i of [1, 2]) { $('t' + i).hidden = i !== n; $('tab' + i).className = i === n ? 'f' : ''; $('tab' + i).setAttribute('aria-pressed', i === n); } av(''); };
 $('tab1').onclick = () => aba(1); $('tab2').onclick = () => aba(2);
 const envia = (id, f) => { $(id).onsubmit = async e => { e.preventDefault(); const b = $(id).querySelector('button.f'), m = $(id).querySelector('.msg'); b.disabled = true; m.className = 'msg'; m.textContent = 'Aguarde...'; try { m.textContent = await f(); } catch (x) { m.className = 'msg ruim'; m.textContent = x.message; } b.disabled = false; m.scrollIntoView({ block: 'nearest' }); }; };
-envia('fsite', async () => { const o = Object.fromEntries(['quando', 'onde', 'musica', 'youtube'].map(k => [k, $('s-' + k).value])); await api('ajustes', 'POST', { ...o, vender: false, preco: +$('s-preco').value, taxa_pix: +$('s-taxa_pix').value, taxa_cartao: +$('s-taxa_cartao').value, parcelas: +$('s-parcelas').value, abertas: $('s-abertas').value === 'sim' }); await carregaSite(); return 'Site atualizado.'; });
+envia('fsite', async () => { const o = Object.fromEntries(['quando', 'onde', 'musica', 'youtube'].map(k => [k, $('s-' + k).value])); await api('ajustes', 'POST', { ...o, vender: false, preco: +$('s-preco').value, parcelas: +$('s-parcelas').value, abertas: $('s-abertas').value === 'sim' }); await carregaSite(); return 'Site atualizado.'; });
 envia('fmp', async () => { const d = await api('mercadopago', 'POST', { token: $('token').value }); $('token').value = ''; await carregaSite(); await carregaPag(); return 'Mercado Pago conectado: ' + d.conta + '. Pix e cartão agora confirmam sozinhos.'; });
 envia('fsenha', async () => { await api('senha', 'POST', { atual: $('atual').value, nova: $('nova').value }); $('fsenha').reset(); return 'Senha trocada.'; });
 const carrega = async () => { const d = await api('inscritos'); preco = d.preco; rows = d.inscritos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); $('login').hidden = true; $('app').hidden = false; pinta(); };

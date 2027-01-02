@@ -277,5 +277,3 @@ model-viewer.vista{--poster-color:transparent;--progress-bar-color:transparent;b
 .realiza span{color:#ded4cb;font-size:13px;font-weight:600}
 .realiza img{width:auto;height:84px;padding-left:16px;border-left:1px solid #45464a;box-sizing:content-box}
 @media(max-height:640px){.realiza{margin-top:12px}.realiza img{height:64px}}
-
-.op>span{flex:1;min-width:0}.op strong{display:flex;justify-content:space-between;gap:12px}.quanto{white-space:nowrap}
