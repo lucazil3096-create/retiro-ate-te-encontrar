@@ -15,13 +15,15 @@
 <form class="cx" id="fsite"><h2>Informações do site</h2><div class="campos">
 <label for="s-abertas">Inscrições<select id="s-abertas"><option value="sim">Abertas</option><option value="nao">Fechadas</option></select></label>
 <label for="s-preco">Valor por pessoa, em reais<input id="s-preco" type="number" min="1" step="0.01" inputmode="decimal"></label>
+<label for="s-taxa_pix">Taxa do Pix, em %<input id="s-taxa_pix" type="number" min="0" max="20" step="0.01" inputmode="decimal"></label>
+<label for="s-taxa_cartao">Taxa do cartão, em %<input id="s-taxa_cartao" type="number" min="0" max="20" step="0.01" inputmode="decimal"></label>
 <label for="s-parcelas">Máximo de parcelas no cartão<input id="s-parcelas" type="number" min="1" max="12" inputmode="numeric"></label>
 <label for="s-quando">Data<input id="s-quando" maxlength="80"></label>
 <label for="s-onde">Local<input id="s-onde" maxlength="160"></label>
 <label for="s-musica">Nome da música<input id="s-musica" maxlength="80"></label>
 <label for="s-youtube">Link da música no YouTube<input id="s-youtube" maxlength="200" inputmode="url"></label></div>
-<p>Mudar o valor não altera quem já se inscreveu.</p><div class="linha"><button class="f">Salvar site</button></div><p class="msg" role="status"></p></form>
+<p id="cobrado"></p><p>As taxas são somadas ao valor de quem paga por Pix ou cartão. Coloque as que aparecem na conta do Mercado Pago, ou 0 para a igreja pagar. Mudar o valor não altera quem já se inscreveu.</p><div class="linha"><button class="f">Salvar site</button></div><p class="msg" role="status"></p></form>
 <form class="cx" id="fmp"><h2>Pagamento pelo Mercado Pago</h2><p>Pix e cartão são confirmados automaticamente. Pagamentos em dinheiro devem ser confirmados pela equipe.</p><p id="mpconta"></p><p id="mperro" class="al" hidden></p><label for="token">Access Token (a mais comprida)<input id="token" class="oculto" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="APP_USR-..."></label><p>Ele fica guardado no banco e nunca mais aparece na tela.</p><div class="linha"><button class="f">Conectar</button></div><p class="msg" role="status"></p></form>
 <form class="cx" id="fsenha"><h2>Trocar a senha</h2><div class="campos"><div><label for="atual">Senha atual<input id="atual" type="password" autocomplete="current-password"></label><button type="button" class="ver" aria-controls="atual" aria-pressed="false">Mostrar senha</button></div><div><label for="nova">Nova senha, com 10 caracteres ou mais<input id="nova" type="password" autocomplete="new-password"></label><button type="button" class="ver" aria-controls="nova" aria-pressed="false">Mostrar senha</button></div></div><div class="linha"><button class="f">Trocar senha</button></div><p class="msg" role="status"></p></form>
 </div></div></div>
-<script src="lib/jspdf.umd.min.js"></script><script src="lib/jspdf.plugin.autotable.min.js"></script><script src="admin.js?v=pdf7"></script></body></html>
+<script src="lib/jspdf.umd.min.js"></script><script src="lib/jspdf.plugin.autotable.min.js"></script><script src="admin.js?v=taxa12"></script></body></html>
